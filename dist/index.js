@@ -18,7 +18,7 @@ async function exec(command, error) {
 }
 console.log('Node version: ' + process.version);
 if (!fs.existsSync(path.join(packageJsonDir, 'node_modules'))) {
-    await exec('npm ci --only=prod --loglevel=error --no-audit --no-fund --no-progress', 'Error during npm ci - packages installed dynamically at runtime');
+    await exec('npm ci --omit=dev --loglevel=error --no-audit --no-fund --no-progress', 'Error during npm ci - packages installed dynamically at runtime');
 }
 const core = await import('@actions/core');
 function getInput(name) {

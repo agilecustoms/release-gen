@@ -40,8 +40,8 @@ export class ReleaseProcessor {
                 throw new ReleaseError('Unable to generate new version, please check PR commits\' messages (or aggregated message if used sqush commits)');
             }
             const commitType = options.versionBump === 'default-minor' ? 'feat' : 'fix';
+            await this.gitClient.commit(commitType);
             try {
-                await this.gitClient.commit(commitType);
                 result = await this.semanticRelease(options, currentBranch);
                 if (!result) {
                     throw new ReleaseError('Unable to generate new version even with "version-bump", could be present that doesn\'t respect feat: prefix');

@@ -1,5 +1,17 @@
 # Changelog
 
+## [5.0.9](https://github.com/agilecustoms/release-gen/compare/v5.0.8...v5.0.9) (2026-12-03)
+
+### Documentation
+
+* AGENTS.md sections in rule 003 order [skip ci] ([aef912f](https://github.com/agilecustoms/release-gen/commit/aef912f4427907b92437ac0417f6d76545241b11))
+* AGENTS.md with how changes reach users [skip ci] ([5356115](https://github.com/agilecustoms/release-gen/commit/5356115c768caf497a5e4d7b3a143a763fd1cd9b))
+
+### Bug Fixes
+
+* failed synthetic commit does not revert a real one, npm ci --omit=dev ([8fc00b4](https://github.com/agilecustoms/release-gen/commit/8fc00b4b20129cde519099c927b62c045ce7903d))
+
+
 ## [5.0.8](https://github.com/agilecustoms/release-gen/compare/v5.0.7...v5.0.8) (2026-11-27)
 
 ### Dependencies update
