@@ -47,8 +47,8 @@ export class ReleaseProcessor {
       }
 
       const commitType = options.versionBump === 'default-minor' ? 'feat' : 'fix'
+      await this.gitClient.commit(commitType) // not in 'try': if it fails, there is no commit to revert
       try {
-        await this.gitClient.commit(commitType)
         result = await this.semanticRelease(options, currentBranch)
         if (!result) {
           throw new ReleaseError('Unable to generate new version even with "version-bump", could be present that doesn\'t respect feat: prefix')

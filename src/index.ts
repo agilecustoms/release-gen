@@ -24,7 +24,7 @@ console.log('Node version: ' + process.version)
 // node_modules are not part of the action, so install them at runtime. Integration tests install them once upfront
 if (!fs.existsSync(path.join(packageJsonDir, 'node_modules'))) {
   await exec(
-    'npm ci --only=prod --loglevel=error --no-audit --no-fund --no-progress',
+    'npm ci --omit=dev --loglevel=error --no-audit --no-fund --no-progress',
     'Error during npm ci - packages installed dynamically at runtime'
   )
 }

@@ -76,7 +76,6 @@ export class SemanticReleaseAdapter {
           return { name: branch }
         }
       } else if (typeof spec === 'object') {
-        if (!('name' in spec)) {}
         if (micromatch.isMatch(branch, spec.name)) {
           return { ...spec, name: branch } // clone the object to avoid mutation
         }
