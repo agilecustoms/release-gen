@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.0.10](https://github.com/agilecustoms/release-gen/compare/v5.0.9...v5.0.10) (2026-12-13)
+
+### Miscellaneous
+
+* outputs ordered alphabetically in action.yml and README ([0e8430b](https://github.com/agilecustoms/release-gen/commit/0e8430b1540b44a28266880d40acb195d4c77873))
+
+
 ## [5.0.9](https://github.com/agilecustoms/release-gen/compare/v5.0.8...v5.0.9) (2026-12-03)
 
 ### Documentation
