@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.0.11](https://github.com/agilecustoms/release-gen/compare/v5.0.10...v5.0.11) (2026-12-13)
+
+### Miscellaneous
+
+* dependencies updated within their version ranges ([923476e](https://github.com/agilecustoms/release-gen/commit/923476ec341be212d8d88b5d146f345a144e1411))
+
+
 ## [5.0.10](https://github.com/agilecustoms/release-gen/compare/v5.0.9...v5.0.10) (2026-12-13)
 
 ### Miscellaneous
