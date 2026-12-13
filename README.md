@@ -49,11 +49,11 @@ Inputs are in snake_case (unlike most GitHub Actions in kebab-case), it is done 
 | Output           | Description                                                                                      |
 |------------------|--------------------------------------------------------------------------------------------------|
 | `channel`        | Release channel: `latest` (main branch), `next` (prerelease), `support` (maintenance)            |
-| `version`        | Next version, bare (ex: `1.2.3`), from commits since the last release tag                        |
 | `git_tags`       | Space-separated git tags: version, floating versions with tag format (`v1.2.3 v1.2 v1`), channel |
 | `notes_tmp_file` | Same as the input, for convenience                                                               |
 | `prerelease`     | Whether the release is a prerelease                                                              |
 | `tags`           | Space-separated artifact tags (S3 path, Docker tag): `1.2.3 1.2 1` + channel                     |
+| `version`        | Next version, bare (ex: `1.2.3`), from commits since the last release tag                        |
 
 ## How it works
 
