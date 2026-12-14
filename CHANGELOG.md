@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.0.12](https://github.com/agilecustoms/release-gen/compare/v5.0.11...v5.0.12) (2026-12-14)
+
+### Documentation
+
+* update conventionalcommits 10 blocker note: semantic-release 26 needs node26 runner ([5912ba8](https://github.com/agilecustoms/release-gen/commit/5912ba81c99efa66f4819b441f240db615a50f62))
+
+
 ## [5.0.11](https://github.com/agilecustoms/release-gen/compare/v5.0.10...v5.0.11) (2026-12-13)
 
 ### Miscellaneous
