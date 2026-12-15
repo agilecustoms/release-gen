@@ -1,5 +1,13 @@
 # Changelog
 
+## [5.0.14](https://github.com/agilecustoms/release-gen/compare/v5.0.13...v5.0.14) (2026-12-15)
+
+### Miscellaneous
+
+* stub @semantic-release/npm (never loaded), drops bundled npm with 28 known vulnerabilities ([cc2d211](https://github.com/agilecustoms/release-gen/commit/cc2d2110b6a5b004c747db5c2a272ca1f682882f))
+* use the @semantic-release/npm stub (npm override), completes cc2d211 ([180b73f](https://github.com/agilecustoms/release-gen/commit/180b73fd19545d63232e9da4efbd848866dda706))
+
+
 ## [5.0.13](https://github.com/agilecustoms/release-gen/compare/v5.0.12...v5.0.13) (2026-12-15)
 
 ### Miscellaneous

@@ -1,6 +1,6 @@
 {
   "name": "release-gen",
-  "version": "5.0.13",
+  "version": "5.0.14",
   "private": true,
   "description": "GitHub Action wrapper for Semantic Release",
   "keywords": [
