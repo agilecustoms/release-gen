@@ -34,6 +34,7 @@
   },
   "dependencies": {
     "@actions/core": "^3.0.1",
+    "@semantic-release/npm": "file:stubs/semantic-release-npm",
     "conventional-changelog-conventionalcommits": "^9.3.1",
     "esmock": "^3.0.0",
     "micromatch": "^4.0.8",
@@ -49,6 +50,9 @@
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.72.2",
     "vitest": "^5.1.0"
+  },
+  "overrides": {
+    "@semantic-release/npm": "$@semantic-release/npm"
   },
   "updates-blocked": [
     "typescript 6.0.3 -> 7.x: TS 7 has no JS compiler API and typescript-eslint peer range is <6.1.0. Wait until typescript-eslint supports TS 7, then upgrade",
