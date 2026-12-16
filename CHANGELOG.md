@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.0.0-beta.3](https://github.com/agilecustoms/release-gen/compare/v6.0.0-beta.2...v6.0.0-beta.3) (2026-12-16)
+
+### Dependencies update
+
+* bundle the action with esbuild into one minified dist/index.js, nothing is installed at runtime ([94003ff](https://github.com/agilecustoms/release-gen/commit/94003ff805f36b3dd8078ca5fd32d5a7a09d08b0))
+
+
 ## [6.0.0-beta.2](https://github.com/agilecustoms/release-gen/compare/v6.0.0-beta.1...v6.0.0-beta.2) (2026-12-16)
 
 ### Dependencies update
