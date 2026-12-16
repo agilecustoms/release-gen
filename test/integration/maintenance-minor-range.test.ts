@@ -13,6 +13,19 @@ describe('maintenance-minor-range', () => {
   const commit = helper.commit.bind(helper)
   const runReleaseGen = helper.runReleaseGen.bind(helper)
 
+  it('name-only', async () => {
+    await checkout('1.2.x') // latest tag v1.2.1
+    await commit('fix: test')
+    const releaseBranches: BranchSpec[] = ['main', '1.2.x']
+
+    const release: Release = await runReleaseGen({ releaseBranches })
+
+    expect(release.version).toBe('1.2.2')
+    expect(release.channel).toBe('1.2.x')
+    expect(release.gitTags).toEqual(['v1.2.2', 'v1.2'])
+    expect(release.tags).toEqual(['1.2.2', '1.2'])
+  })
+
   it('channel-default', async () => {
     await checkout('1.2.x') // latest tag v1.2.1
     await commit('fix: test')

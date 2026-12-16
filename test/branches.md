@@ -4,6 +4,10 @@ with these branches:
 **int-test050**
 latest tag: v0.5.0
 
+**bare-tags**
+forked from main before v1.1.1
+latest tag: 0.9.0 (no `v` prefix, for tests with `tagFormat` `${version}`)
+
 **main**
 latest tag: v4.0.0 (also has v1.1.1, v2.0.0, v3.1.2)
 

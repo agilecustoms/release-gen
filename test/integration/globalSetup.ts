@@ -46,6 +46,7 @@ function buildGhAction(ghActionDir: string): void {
 /**
  * Branches and their latest tags (see test/branches.md):
  * - int-test050: v0.5.0
+ * - bare-tags: 0.9.0 (tag w/o 'v' prefix, for tagFormat '${version}')
  * - main: v4.0.0 (also has v1.1.1, v2.0.0, v3.1.2)
  * - 1.x.x: v1.3.0 (forked from main at v1.1.1)
  * - 1.2.x: v1.2.1 (forked from 1.x.x at v1.2.0)
@@ -70,6 +71,9 @@ function createOrigin(originDir: string, workDir: string): void {
 
   git('checkout -q -b int-test050')
   commit('feat: int-test050', 'v0.5.0')
+
+  git('checkout -q -b bare-tags main')
+  commit('feat: bare-tags', '0.9.0')
 
   git('checkout -q main')
   commit('feat: v1.1.1', 'v1.1.1')

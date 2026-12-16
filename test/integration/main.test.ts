@@ -20,6 +20,7 @@ describe('main', () => {
     expect(release.channel).toBe('latest')
     expect(release.gitTags).toEqual(['v0.5.1', 'v0.5', 'v0', 'latest'])
     expect(release.tags).toEqual(['0.5.1', '0.5', '0', 'latest'])
+    expect(release.prerelease).toBe(false)
   })
 
   it('channel-false', async () => {

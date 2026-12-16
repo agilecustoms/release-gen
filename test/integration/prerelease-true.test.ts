@@ -24,6 +24,7 @@ describe('prerelease-true', () => {
     expect(release.channel).toBe('test-next')
     expect(release.gitTags).toEqual(['v4.0.0-test-next.1'])
     expect(release.tags).toEqual(['4.0.0-test-next.1'])
+    expect(release.prerelease).toBe(true)
   })
 
   it('channel-false', async () => {

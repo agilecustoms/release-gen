@@ -44,5 +44,38 @@ describe('explicit-version', () => {
       expect(release.notes).toBe('')
       expect(release.notesTmpFile).toBe('')
     })
+
+    // channel is the branch, but it is not added to tags (same as channel: false in branch spec)
+    it('channel-false', async () => {
+      await checkout('main')
+
+      const release: Release = await runReleaseGen({ version: '1.2.4', releaseChannel: 'false' })
+
+      expect(release.version).toBe('1.2.4')
+      expect(release.channel).toBe('main')
+      expect(release.gitTags).toEqual(['v1.2.4', 'v1.2', 'v1'])
+      expect(release.tags).toEqual(['1.2.4', '1.2', '1'])
+      expect(release.prerelease).toBe(false)
+    })
+
+    it('channel-custom', async () => {
+      await checkout('main')
+
+      const release: Release = await runReleaseGen({ version: '1.2.4', releaseChannel: 'next' })
+
+      expect(release.channel).toBe('next')
+      expect(release.gitTags).toEqual(['v1.2.4', 'v1.2', 'v1', 'next'])
+      expect(release.tags).toEqual(['1.2.4', '1.2', '1', 'next'])
+    })
+
+    it('tag-format', async () => {
+      await checkout('main')
+
+      const release: Release = await runReleaseGen({ version: '1.2.4', tagFormat: '${version}' })
+
+      expect(release.channel).toBe('latest')
+      expect(release.gitTags).toEqual(['1.2.4', '1.2', '1', 'latest'])
+      expect(release.tags).toEqual(['1.2.4', '1.2', '1', 'latest'])
+    })
   })
 })

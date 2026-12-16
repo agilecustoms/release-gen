@@ -55,4 +55,33 @@ describe('conventionalcommits', () => {
     expect(release.notes).toContain('### Documentation')
     expect(release.notes).toContain('### Miscellaneous')
   })
+
+  // same configuration via release_plugins input: preset defaults to conventionalcommits,
+  // default plugins (github) and unsupported plugins (changelog) are skipped
+  it('release-plugins-input', async () => {
+    await checkout('int-test050')
+    await commit('misc: minor improvements')
+    await commit('fix: bug fix')
+    const releasePlugins = [
+      ['@semantic-release/commit-analyzer', {
+        releaseRules: [{ type: 'misc', release: 'patch' }]
+      }],
+      ['@semantic-release/release-notes-generator', {
+        presetConfig: {
+          types: [
+            { type: 'fix', section: 'Bug Fixes' },
+            { type: 'misc', section: 'Miscellaneous' }
+          ]
+        }
+      }],
+      '@semantic-release/github',
+      '@semantic-release/changelog'
+    ]
+
+    const release = await runReleaseGen({ releasePlugins })
+
+    expect(release.version).toBe('0.5.1')
+    expect(release.notes).toContain('### Bug Fixes')
+    expect(release.notes).toContain('### Miscellaneous')
+  })
 })

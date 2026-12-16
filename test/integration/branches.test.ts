@@ -11,6 +11,7 @@ describe('branches', () => {
 
   const runBreaking = helper.runBreaking.bind(helper)
   const runFeat = helper.runFeat.bind(helper)
+  const runFix = helper.runFix.bind(helper)
 
   /**
    * here I test what happens if "branches" in .releaserc.json is not array, but a string "main"
@@ -23,6 +24,25 @@ describe('branches', () => {
 
     expect(release.version).toBe('5.0.0')
     expect(release.gitTags).toEqual(['v5.0.0', 'v5.0', 'v5', 'latest'])
+  })
+
+  // no release_branches input and no .releaserc.json: semantic-release default branches
+  it('default-branches-main', async () => {
+    const release: Release = await runBreaking('main', { releaseBranches: undefined })
+
+    expect(release.version).toBe('5.0.0')
+    expect(release.channel).toBe('latest')
+    expect(release.gitTags).toEqual(['v5.0.0', 'v5.0', 'v5', 'latest'])
+  })
+
+  // maintenance branch matched by the default glob pattern, range inferred from the name
+  it('default-branches-maintenance', async () => {
+    const release: Release = await runFix('1.x.x', { releaseBranches: undefined })
+
+    expect(release.version).toBe('1.3.1')
+    expect(release.channel).toBe('1.x.x')
+    expect(release.gitTags).toEqual(['v1.3.1', 'v1.3', 'v1'])
+    expect(release.tags).toEqual(['1.3.1', '1.3', '1'])
   })
 
   it('channel-with-placeholder', async () => {

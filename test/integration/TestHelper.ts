@@ -11,6 +11,8 @@ export const TIMEOUT = 120_000 // 2 min
 let counter = 0
 
 export type TestOptions = {
+  changelogFile?: string
+  changelogTitle?: string
   floatingTags?: boolean
   // if 'releaseBranches' key is set but null or undefine, then use semantic-release default
   releaseBranches?: ReadonlyArray<BranchSpec> | BranchSpec | undefined
@@ -87,6 +89,19 @@ export class TestHelper {
     await exec(`git commit -m "${msg}"`, options)
   }
 
+  public async git(cmd: string): Promise<string> {
+    const { stdout } = await exec(`git ${cmd}`, { cwd: this.testDir })
+    return stdout.trim()
+  }
+
+  public async readFile(name: string): Promise<string | undefined> {
+    return fs.promises.readFile(path.join(this.testDir, name), 'utf8').catch(() => undefined)
+  }
+
+  public async writeFile(name: string, content: string): Promise<void> {
+    await fs.promises.writeFile(path.join(this.testDir, name), content, 'utf8')
+  }
+
   public async runReleaseGen(opts: TestOptions = {}): Promise<Release> {
     const branch = this.branchName
     const cwd = this.testDir
@@ -105,6 +120,12 @@ export class TestHelper {
       // If not passed, semantic-release uses the current feature branch name, not a branch from the integration test
       // This trick with 'GITHUB_REF' only works for non-PR builds, see node_modules/env-ci/services/github.js
       GITHUB_REF: branch,
+    }
+    if (opts.changelogFile) {
+      env['INPUT_CHANGELOG_FILE'] = opts.changelogFile
+    }
+    if (opts.changelogTitle) {
+      env['INPUT_CHANGELOG_TITLE'] = opts.changelogTitle
     }
     env['INPUT_FLOATING_TAGS'] = opts.floatingTags === false ? 'false' : 'true'
     if (!('releaseBranches' in opts)) {
