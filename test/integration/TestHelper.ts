@@ -169,10 +169,9 @@ export class TestHelper {
       stdout = res.stdout
       stderr = res.stderr
     } catch (e) {
+      // output goes in the message, not to console: '::error::' lines in a CI log become annotations
       const ex = e as ExecException
-      console.log(ex.stdout)
-      console.error(ex.stderr)
-      throw new NodeError('Error running release-gen', e)
+      throw new NodeError(`Error running release-gen\n${ex.stdout}\n${ex.stderr}`, e)
     }
 
     // Log stderr if there's any (but don't throw)
