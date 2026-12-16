@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.0.15](https://github.com/agilecustoms/release-gen/compare/v5.0.14...v5.0.15) (2026-12-16)
+
+### Miscellaneous
+
+* integration tests for changelog, release_plugins input, tag_format, default branches and more error paths ([b51a3ce](https://github.com/agilecustoms/release-gen/commit/b51a3ce0a7fea6a3965e9b052e6453616964d555))
+
+
 ## [5.0.14](https://github.com/agilecustoms/release-gen/compare/v5.0.13...v5.0.14) (2026-12-15)
 
 ### Miscellaneous
