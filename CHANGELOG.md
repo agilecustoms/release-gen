@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.0.17](https://github.com/agilecustoms/release-gen/compare/v5.0.16...v5.0.17) (2026-12-16)
+
+### Dependencies update
+
+* release with GitHub App instead of PAT GH_PUBLIC_RELEASES_TOKEN ([7a249e0](https://github.com/agilecustoms/release-gen/commit/7a249e03a1c6561717f6e5139fecb4a200b1735b))
+
+
 ## [5.0.16](https://github.com/agilecustoms/release-gen/compare/v5.0.15...v5.0.16) (2026-12-16)
 
 ### Dependencies update
