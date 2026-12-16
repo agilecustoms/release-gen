@@ -14,7 +14,6 @@ export default defineConfig({
       exclude: [
         'src/service/GitClient.ts',
         'src/index.ts',
-        'src/local.ts',
         'src/model.ts',
         ...coverageConfigDefaults.exclude
       ],

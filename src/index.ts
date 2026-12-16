@@ -1,35 +1,13 @@
-import fs from 'node:fs'
-import path from 'node:path'
 import * as process from 'node:process'
-import { fileURLToPath } from 'node:url'
+import * as core from '@actions/core'
 import { type ReleaseDetails, ReleaseError, type ReleaseOptions, VALID_VERSION_BUMPS, type VersionBump } from './model.js'
-import { exec as execAsync } from './utils.js'
-
-// /home/runner/work/_actions/agilecustoms/release-gen/main/dist
-const distDir = path.dirname(fileURLToPath(import.meta.url))
-const packageJsonDir = path.dirname(distDir)
-
-async function exec(command: string, error: string): Promise<string> {
-  const { stdout, stderr } = await execAsync(command, { cwd: packageJsonDir })
-  console.log(stdout)
-  if (stderr) {
-    console.error(error)
-    console.error(stderr)
-    process.exit(1)
-  }
-  return stdout
-}
+import { ReleaseCalculator } from './release/ReleaseCalculator.js'
+import { ChangelogGenerator } from './service/ChangelogGenerator.js'
+import { GitClient } from './service/GitClient.js'
+import { ReleaseProcessor } from './service/ReleaseProcessor.js'
 
 console.log('Node version: ' + process.version)
-// node_modules are not part of the action, so install them at runtime. Integration tests install them once upfront
-if (!fs.existsSync(path.join(packageJsonDir, 'node_modules'))) {
-  await exec(
-    'npm ci --omit=dev --loglevel=error --no-audit --no-fund --no-progress',
-    'Error during npm ci - packages installed dynamically at runtime'
-  )
-}
 
-const core = await import('@actions/core')
 function getInput(name: string): string {
   return core.getInput(name, { required: false })
 }
@@ -65,11 +43,6 @@ const options: ReleaseOptions = {
   version,
   versionBump
 }
-
-const { ReleaseCalculator } = await import('./release/ReleaseCalculator.js')
-const { ChangelogGenerator } = await import('./service/ChangelogGenerator.js')
-const { ReleaseProcessor } = await import('./service/ReleaseProcessor.js')
-const { GitClient } = await import('./service/GitClient.js')
 
 const gitClient = new GitClient(cwd)
 const releaseCalculator = new ReleaseCalculator(gitClient)

@@ -29,8 +29,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --coverage --project unit",
     "test-integration": "vitest run --project integration",
-    "build": "tsc",
-    "run-local": "tsc && node dist/local.js"
+    "build": "node esbuild.mjs"
   },
   "dependencies": {
     "@actions/core": "^3.0.1",
@@ -43,6 +42,7 @@
     "@types/node": "^24.19.2",
     "@types/semver": "^7.7.1",
     "@vitest/coverage-v8": "^5.1.0",
+    "esbuild": "^0.28.2",
     "eslint": "^10.15.0",
     "eslint-plugin-import-x": "^4.18.1",
     "typescript": "^6.0.3",

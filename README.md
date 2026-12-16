@@ -5,8 +5,8 @@ Intended to be used only as part of GH action [agilecustoms/release](https://git
 
 ## Tech summary
 
-- Language: TypeScript compiled with tsc to `dist/`, committed in as part of release action.
-  Production dependencies (`@actions/core`, `semver`, `micromatch`) are installed at runtime with `npm ci`
+- Language: TypeScript, bundled with esbuild (dependencies included) into a single `dist/index.js`,
+  committed by CI in the release commit. Nothing is installed when the action runs
 - Runtime: GitHub Actions runner, Node.js 24
 - Artifact: git tag `v{version}` and floating tags `v{major}`, `v{major}.{minor}`, created by CI on push to `main`
 

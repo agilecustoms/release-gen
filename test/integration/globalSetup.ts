@@ -16,7 +16,7 @@ const rootDir = path.resolve(__dirname, '../..')
 
 /**
  * Runs once before all integration tests:
- * 1. builds release-gen into a temp 'gh-action' dir and installs prod deps there (like GitHub does for an action)
+ * 1. bundles release-gen into a temp 'gh-action' dir, the way CI builds the committed dist/index.js
  * 2. creates a local bare 'origin' repo with branches and tags that tests release from
  */
 export default function setup(project: TestProject): () => void {
@@ -36,11 +36,7 @@ export default function setup(project: TestProject): () => void {
 }
 
 function buildGhAction(ghActionDir: string): void {
-  execSync(`npx tsc --outDir "${path.join(ghActionDir, 'dist')}"`, { cwd: rootDir, stdio: 'inherit' })
-  fs.copyFileSync(path.join(rootDir, 'package.json'), path.join(ghActionDir, 'package.json'))
-  fs.copyFileSync(path.join(rootDir, 'package-lock.json'), path.join(ghActionDir, 'package-lock.json'))
-  // dist/index.js runs 'npm ci' only if there are no node_modules yet, so install them once for all tests
-  execSync('npm ci --omit=dev --loglevel=error --no-audit --no-fund --no-progress', { cwd: ghActionDir, stdio: 'inherit' })
+  execSync(`node esbuild.mjs "${path.join(ghActionDir, 'dist', 'index.js')}"`, { cwd: rootDir, stdio: 'inherit' })
 }
 
 /**
