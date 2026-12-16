@@ -41,13 +41,13 @@ jobs:
         run: make build
 
       - name: Upload artifacts
-        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/1.x.x'
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/next' || github.ref == 'refs/heads/1.x.x'
         uses: actions/upload-artifact@v7
         with:
           path: dist # take everything from dist/ folder
 
   Release:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/1.x.x'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/next' || github.ref == 'refs/heads/1.x.x'
     needs: Build
     runs-on: ubuntu-latest
     environment: release
