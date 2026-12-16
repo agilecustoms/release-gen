@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.0.0-beta.2](https://github.com/agilecustoms/release-gen/compare/v6.0.0-beta.1...v6.0.0-beta.2) (2026-12-16)
+
+### Dependencies update
+
+* dist includes the new src/release modules (release action commits only tracked files) ([3803536](https://github.com/agilecustoms/release-gen/commit/38035361b713ce9dc8809c6a6ec0f7c18d626c23))
+
+
 ## [6.0.0-beta.1](https://github.com/agilecustoms/release-gen/compare/v5.0.17...v6.0.0-beta.1) (2026-12-16)
 
 ### ⚠ BREAKING CHANGES
