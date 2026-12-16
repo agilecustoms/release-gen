@@ -56,6 +56,64 @@ describe('conventionalcommits', () => {
     expect(release.notes).toContain('### Miscellaneous')
   })
 
+  // exact notes text: users' CHANGELOG.md files continue from it. Hashes, date and repository URL are normalized
+  it('notes-exact', async () => {
+    await checkout('int-test050')
+    await commit('feat(api): add endpoint')
+    await commit('fix: null pointer\n\nCloses #12')
+    await commit('perf: faster parsing')
+    await commit('docs: readme')
+    await commit('chore: cleanup')
+    await commit('revert: feat(api): add endpoint\n\nThis reverts commit 1234567.')
+    await commit('feat(api)!: drop v1\n\nBREAKING CHANGE: v1 endpoints removed')
+
+    const release = await runReleaseGen()
+
+    expect(release.version).toBe('1.0.0')
+    expect(TestHelper.normalizeNotes(release.notes)).toBe(`## [1.0.0]({repo}/compare/v0.5.0...v1.0.0) ({date})
+
+### ⚠ BREAKING CHANGES
+
+* **api:** v1 endpoints removed
+
+### Features
+
+* **api:** add endpoint ([{hash}]({repo}/commit/{hash}))
+* **api:** drop v1 ([{hash}]({repo}/commit/{hash}))
+
+### Bug Fixes
+
+* null pointer ([{hash}]({repo}/commit/{hash})), closes [#12]({repo}/issues/12)
+
+### Performance Improvements
+
+* faster parsing ([{hash}]({repo}/commit/{hash}))
+
+### Reverts
+
+* feat(api): add endpoint ([{hash}]({repo}/commit/{hash}))
+`)
+  })
+
+  it('notes-first-release', async () => {
+    await checkout('bare-tags') // tag 0.9.0 does not match the default tag format, so there is no previous release
+    await commit('fix: only')
+
+    const release = await runReleaseGen()
+
+    expect(release.version).toBe('1.0.0')
+    expect(TestHelper.normalizeNotes(release.notes)).toBe(`## 1.0.0 ({date})
+
+### Features
+
+* bare-tags ([{hash}]({repo}/commit/{hash}))
+
+### Bug Fixes
+
+* only ([{hash}]({repo}/commit/{hash}))
+`)
+  })
+
   // same configuration via release_plugins input: preset defaults to conventionalcommits,
   // default plugins (github) and unsupported plugins (changelog) are skipped
   it('release-plugins-input', async () => {

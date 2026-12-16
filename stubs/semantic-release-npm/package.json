@@ -1,8 +1,0 @@
-{
-  "name": "@semantic-release/npm",
-  "version": "0.0.0-stub",
-  "private": true,
-  "description": "Stub of @semantic-release/npm (semantic-release default plugin). release-gen drops the plugin (SemanticReleaseAdapter.fixPlugins), so it is never loaded. The real one bundles npm (16 MB, known vulnerabilities in tar, glob, minimatch)",
-  "type": "module",
-  "main": "index.js"
-}

@@ -66,15 +66,15 @@ const options: ReleaseOptions = {
   versionBump
 }
 
-const { SemanticReleaseAdapter } = await import('./service/SemanticReleaseAdapter.js')
+const { ReleaseCalculator } = await import('./release/ReleaseCalculator.js')
 const { ChangelogGenerator } = await import('./service/ChangelogGenerator.js')
 const { ReleaseProcessor } = await import('./service/ReleaseProcessor.js')
 const { GitClient } = await import('./service/GitClient.js')
 
-const semanticReleaseAdapter = new SemanticReleaseAdapter()
+const gitClient = new GitClient(cwd)
+const releaseCalculator = new ReleaseCalculator(gitClient)
 const changelogGenerator = new ChangelogGenerator()
-const gitClient = new GitClient()
-const releaseProcessor = new ReleaseProcessor(semanticReleaseAdapter, changelogGenerator, gitClient)
+const releaseProcessor = new ReleaseProcessor(releaseCalculator, changelogGenerator, gitClient)
 
 let result: false | ReleaseDetails
 try {

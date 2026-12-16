@@ -6,7 +6,7 @@ Intended to be used only as part of GH action [agilecustoms/release](https://git
 ## Tech summary
 
 - Language: TypeScript compiled with tsc to `dist/`, committed in as part of release action.
-  Production dependencies (semantic-release) are installed at runtime with `npm ci`
+  Production dependencies (`@actions/core`, `semver`, `micromatch`) are installed at runtime with `npm ci`
 - Runtime: GitHub Actions runner, Node.js 24
 - Artifact: git tag `v{version}` and floating tags `v{major}`, `v{major}.{minor}`, created by CI on push to `main`
 
@@ -41,7 +41,7 @@ Inputs are in snake_case (unlike most GitHub Actions in kebab-case), it is done 
 | `notes_tmp_file`   | no       | `/tmp/release-gen-notes` | Temporary file for release notes                      |
 | `release_branches` | no       |                          | Release branches, override `.releaserc.json` branches |
 | `release_channel`  | no       |                          | Tag that moves on each release, used with `version`   |
-| `release_plugins`  | no       |                          | semantic-release plugins configuration                |
+| `release_plugins`  | no       |                          | semantic-release plugins configuration (see below)    |
 | `tag_format`       | no       | `v${version}`            | Git tag format, applied only to output `git_tags`     |
 | `version`          | no       |                          | Explicit version instead of the one from commits      |
 | `version_bump`     | no       |                          | Bump version w/o conventional commits                 |
@@ -57,9 +57,26 @@ Inputs are in snake_case (unlike most GitHub Actions in kebab-case), it is done 
 
 ## How it works
 
-This action is a wrapper for [semantic-release](https://github.com/semantic-release/semantic-release).
-Motivation: `semantic-release`, when used as CLI, does not provide `next_version` and `notes` as clear outputs,
-just print them. The only way to get these values is to call `semantic-release` as Node.js module
+The action computes the next version and the release notes the way
+[semantic-release](https://github.com/semantic-release/semantic-release) does in dry run,
+with its own code (`src/release/`), no semantic-release at runtime:
+
+1. `ReleaseConfig` reads `.releaserc.json` (keys `branches`, `tagFormat`, `plugins`, `repositoryUrl`),
+   inputs win over the file, defaults are those of semantic-release
+2. `Branches` resolves release branches: branch names are globs matched against the branches of the remote
+   (`git ls-remote`), each gets a version range (maintenance `1.x.x`, release `main`/`next`, prerelease)
+3. `GitClient` fetches the release branches with tags and the `refs/notes/semantic-release*` notes
+   (channels of prerelease tags), `Tags` picks the tags in `tagFormat`
+4. `VersionCalculator` finds the last release on the branch and the next version
+5. `CommitParser` parses the commits since the last release as conventional commits,
+   `ReleaseAnalyzer` maps them to patch / minor / major (`releaseRules` of `@semantic-release/commit-analyzer`)
+6. `NotesGenerator` renders the release notes as the `conventionalcommits` preset does
+   (sections from `presetConfig.types` of `@semantic-release/release-notes-generator`)
+
+`release_plugins` keeps the semantic-release format for compatibility: only `@semantic-release/commit-analyzer`
+(`releaseRules`) and `@semantic-release/release-notes-generator` (`presetConfig.types`, `linkCompare`, `linkReferences`)
+are honored, `preset` must be `conventionalcommits`, `@semantic-release/npm` and `@semantic-release/github`
+are ignored, any other plugin prints a warning
 
 ## Development
 

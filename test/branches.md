@@ -23,3 +23,9 @@ latest tag: v1.2.1
 Branch for testing next major releases
 forked from main at v3.1.2
 latest tag: v3.1.2
+
+**test-beta**
+Branch for testing a prerelease that continues an earlier one
+forked from main at v3.1.2
+latest tag: v4.0.0-beta.1 with git note `{"channels":["test-beta"]}` (ref `semantic-release`),
+as the release action writes for a prerelease

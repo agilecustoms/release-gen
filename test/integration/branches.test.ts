@@ -1,5 +1,5 @@
-import type { BranchSpec } from 'semantic-release'
 import { beforeAll, beforeEach, afterEach, expect, describe, it } from 'vitest'
+import type { BranchSpec } from '../../src/model.js'
 import { type Release, TestHelper } from './TestHelper.js'
 
 const helper = new TestHelper('branches')

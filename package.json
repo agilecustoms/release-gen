@@ -2,12 +2,12 @@
   "name": "release-gen",
   "version": "5.0.17",
   "private": true,
-  "description": "GitHub Action wrapper for Semantic Release",
+  "description": "GitHub Action: next version and release notes from conventional commits",
   "keywords": [
     "github-action",
     "publish",
     "release",
-    "semantic-release"
+    "conventional-commits"
   ],
   "homepage": "https://github.com/agilecustoms/release-gen",
   "bugs": {
@@ -34,16 +34,14 @@
   },
   "dependencies": {
     "@actions/core": "^3.0.1",
-    "@semantic-release/npm": "file:stubs/semantic-release-npm",
-    "conventional-changelog-conventionalcommits": "^9.3.1",
-    "esmock": "^3.0.0",
     "micromatch": "^4.0.8",
-    "semantic-release": "^25.0.9"
+    "semver": "^7.7.3"
   },
   "devDependencies": {
     "@stylistic/eslint-plugin": "^6.0.0",
     "@types/micromatch": "^4.0.10",
     "@types/node": "^24.19.2",
+    "@types/semver": "^7.7.1",
     "@vitest/coverage-v8": "^5.1.0",
     "eslint": "^10.15.0",
     "eslint-plugin-import-x": "^4.18.1",
@@ -51,12 +49,8 @@
     "typescript-eslint": "^8.72.2",
     "vitest": "^5.1.0"
   },
-  "overrides": {
-    "@semantic-release/npm": "$@semantic-release/npm"
-  },
   "updates-blocked": [
-    "typescript 6.0.3 -> 7.x: TS 7 has no JS compiler API and typescript-eslint peer range is <6.1.0. Wait until typescript-eslint supports TS 7, then upgrade",
-    "conventional-changelog-conventionalcommits 9.x -> 10.x: v10 needs conventional-changelog-writer 9 (semantic-release 25 uses writer 8: \"Missing helper\" error), writer 9 comes with semantic-release 26 which needs Node >=26.13, the action runs on node24. Wait until GitHub runner supports node26 (actions/runner#4871), then switch action.yml to node26 and upgrade both together. SemanticReleaseAdapter needs rework: semantic-release 26 moved lib/ internals to @semantic-release/core (exports only its root)"
+    "typescript 6.0.3 -> 7.x: TS 7 has no JS compiler API and typescript-eslint peer range is <6.1.0. Wait until typescript-eslint supports TS 7, then upgrade"
   ],
   "allowScripts": {
     "fsevents": true

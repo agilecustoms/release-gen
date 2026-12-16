@@ -1,16 +1,15 @@
 import fs from 'node:fs'
-import type { BranchObject } from 'semantic-release'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type { Mock } from 'vitest'
-import type { ReleaseDetails, ReleaseOptions } from '../../src/model.js'
+import type { BranchObject, ReleaseDetails, ReleaseOptions } from '../../src/model.js'
+import { ReleaseCalculator } from '../../src/release/ReleaseCalculator.js'
 import { ChangelogGenerator } from '../../src/service/ChangelogGenerator.js'
 import { GitClient } from '../../src/service/GitClient.js'
 import { ReleaseProcessor } from '../../src/service/ReleaseProcessor.js'
-import { SemanticReleaseAdapter } from '../../src/service/SemanticReleaseAdapter.js'
 
-const semanticReleaseAdapter = {
+const releaseCalculator = {
   run: vi.fn()
-} as SemanticReleaseAdapter & { run: Mock }
+} as ReleaseCalculator & { run: Mock }
 
 const changelogGenerator = {
   generate: vi.fn()
@@ -31,7 +30,7 @@ const OPTIONS = {
 type Result = ReleaseDetails & { notes: string }
 
 describe('ReleaseProcessor', () => {
-  const processor = new ReleaseProcessor(semanticReleaseAdapter, changelogGenerator, gitClient)
+  const processor = new ReleaseProcessor(releaseCalculator, changelogGenerator, gitClient)
   async function process(options: ReleaseOptions = OPTIONS): Promise<Result> {
     const notesTmpFile = `/tmp/release-gen-notes-${Math.random().toString(36).slice(2)}`
     options.notesTmpFile = notesTmpFile
@@ -106,26 +105,26 @@ describe('ReleaseProcessor', () => {
   })
 
   describe('normal flow', () => {
-    it('should call semantic-release adapter', async () => {
+    it('should call release calculator', async () => {
       try {
         await process()
       } catch {}
 
-      expect(semanticReleaseAdapter.run).toHaveBeenCalledOnce()
+      expect(releaseCalculator.run).toHaveBeenCalledOnce()
     })
 
-    it('should pass release branches to semantic-release adapter', async () => {
+    it('should pass release branches to release calculator', async () => {
       const options = { ...OPTIONS, releaseBranches: '["main"]' }
 
       try {
         await process(options)
       } catch {}
 
-      const args = semanticReleaseAdapter.run.mock.calls[0]
+      const args = releaseCalculator.run.mock.calls[0]
       expect(args![0].branches).toEqual(['main'])
     })
 
-    it('should pass release plugins to semantic-release adapter', async () => {
+    it('should pass release plugins to release calculator', async () => {
       const options = { ...OPTIONS, releasePlugins: '["@semantic-release/commit-analyzer"]' }
 
       try {
@@ -134,14 +133,14 @@ describe('ReleaseProcessor', () => {
         console.log(e)
       }
 
-      const args = semanticReleaseAdapter.run.mock.calls[0]
+      const args = releaseCalculator.run.mock.calls[0]
       expect(args![0].plugins).toEqual(['@semantic-release/commit-analyzer'])
     })
 
     it('should generate changelog if changelogFile is provided', async () => {
       const options = { ...OPTIONS, changelogFile: 'CHANGELOG.md', changelogTitle: 'Changelog' }
-      semanticReleaseAdapter.run.mockResolvedValue({
-        nextRelease: { version: '1.0.0', gitTag: 'v1.0.0', notes: 'Release notes' },
+      releaseCalculator.run.mockResolvedValue({
+        version: '1.0.0', gitTag: 'v1.0.0', notes: 'Release notes',
         branch: { name: 'main' }
       })
 
@@ -151,8 +150,8 @@ describe('ReleaseProcessor', () => {
     })
 
     it('should return release with nextVersion and notes', async () => {
-      semanticReleaseAdapter.run.mockResolvedValue({
-        nextRelease: { version: '1.0.0', gitTag: 'v1.0.0', notes: 'Release notes' },
+      releaseCalculator.run.mockResolvedValue({
+        version: '1.0.0', gitTag: 'v1.0.0', notes: 'Release notes',
         branch: { name: 'main' }
       })
 
@@ -165,8 +164,8 @@ describe('ReleaseProcessor', () => {
       }
     })
     it('should infer tag format from gitTag and apply it only to gitTags', async () => {
-      semanticReleaseAdapter.run.mockResolvedValue({
-        nextRelease: { version: '1.2.3', gitTag: 'release-1.2.3-final', notes: 'Release notes' },
+      releaseCalculator.run.mockResolvedValue({
+        version: '1.2.3', gitTag: 'release-1.2.3-final', notes: 'Release notes',
         branch: { name: 'main' }
       })
 
@@ -178,8 +177,8 @@ describe('ReleaseProcessor', () => {
     })
 
     it('should support bare tag format', async () => {
-      semanticReleaseAdapter.run.mockResolvedValue({
-        nextRelease: { version: '1.2.3', gitTag: '1.2.3', notes: 'Release notes' },
+      releaseCalculator.run.mockResolvedValue({
+        version: '1.2.3', gitTag: '1.2.3', notes: 'Release notes',
         branch: { name: 'main' }
       })
 
@@ -190,33 +189,26 @@ describe('ReleaseProcessor', () => {
     })
   })
 
-  describe('semantic release errors', () => {
-    it('should throw clear error if invalid tag format', () => {
-      const error = new Error('Invalid `tagFormat` option')
-      semanticReleaseAdapter.run.mockRejectedValue(error)
-
-      return expect(process()).rejects.toThrow('Invalid tag format (tag-format input or tagFormat in .releaserc.json)')
-    })
-
+  describe('release calculator errors', () => {
     it('should throw an error if next release has no notes', async () => {
-      semanticReleaseAdapter.run.mockResolvedValue({
-        nextRelease: { version: '1.0.0', gitTag: 'v1.0.0', notes: '' }
+      releaseCalculator.run.mockResolvedValue({
+        version: '1.0.0', gitTag: 'v1.0.0', notes: '',
       })
 
       await expect(process()).rejects.toThrow('No release notes found in the next release. This is unexpected')
     })
 
     it('should throw an error if gitTag does not contain version', async () => {
-      semanticReleaseAdapter.run.mockResolvedValue({
-        nextRelease: { version: '1.0.0', gitTag: 'v2.0.0', notes: 'Release notes' },
+      releaseCalculator.run.mockResolvedValue({
+        version: '1.0.0', gitTag: 'v2.0.0', notes: 'Release notes',
         branch: { name: 'main' }
       })
 
       await expect(process()).rejects.toThrow('Git tag "v2.0.0" does not contain version "1.0.0". This is unexpected')
     })
 
-    it('should throw ex if semantic-release returns false', async () => {
-      semanticReleaseAdapter.run.mockResolvedValue(false)
+    it('should throw ex if release calculator returns false', async () => {
+      releaseCalculator.run.mockResolvedValue(false)
 
       await expect(process()).rejects.toThrow('Unable to generate new version, please check PR commits\' messages (or aggregated message if used sqush commits)')
     })
@@ -224,8 +216,8 @@ describe('ReleaseProcessor', () => {
 
   describe('channel and tags inference', () => {
     async function release(version: string, branch: BranchObject, floatingTags = true): Promise<ReleaseDetails> {
-      semanticReleaseAdapter.run.mockResolvedValue({
-        nextRelease: { version, gitTag: `v${version}`, notes: 'Release notes' },
+      releaseCalculator.run.mockResolvedValue({
+        version, gitTag: `v${version}`, notes: 'Release notes',
         branch
       })
       const options = { ...OPTIONS, floatingTags }
@@ -347,11 +339,11 @@ describe('ReleaseProcessor', () => {
         expect(result.tags).toEqual(['3.0.0-beta.4', 'next'])
       })
 
-      it('prerelease-channel-with-placeholder', async () => {
-        const branch = { name: 'next', channel: 'release-${name}', prerelease: true }
+      it('prerelease-channel-expanded', async () => {
+        const branch = { name: 'next', channel: 'release-next', prerelease: true }
 
-        semanticReleaseAdapter.run.mockResolvedValue({
-          nextRelease: { version: '3.0.0-beta.4', gitTag: 'v3.0.0-beta.4', notes: 'Release notes', channel: 'release-next' },
+        releaseCalculator.run.mockResolvedValue({
+          version: '3.0.0-beta.4', gitTag: 'v3.0.0-beta.4', notes: 'Release notes', channel: 'release-next',
           branch
         })
         const result = await process()
@@ -380,11 +372,11 @@ describe('ReleaseProcessor', () => {
         expect(result.tags).toEqual(['3.0.0-beta.4'])
       })
 
-      it('prerelease-channel-with-placeholder', async () => {
-        const branch = { name: 'next', channel: 'release-${name}', prerelease: true }
+      it('prerelease-channel-expanded', async () => {
+        const branch = { name: 'next', channel: 'release-next', prerelease: true }
 
-        semanticReleaseAdapter.run.mockResolvedValue({
-          nextRelease: { version: '3.0.0-beta.4', gitTag: 'v3.0.0-beta.4', notes: 'Release notes', channel: 'release-next' },
+        releaseCalculator.run.mockResolvedValue({
+          version: '3.0.0-beta.4', gitTag: 'v3.0.0-beta.4', notes: 'Release notes', channel: 'release-next',
           branch
         })
         const result = await process({ ...OPTIONS, floatingTags })
@@ -396,28 +388,28 @@ describe('ReleaseProcessor', () => {
   })
 
   describe('version_bump', () => {
-    it('should call semantic-release 2 times if first attempt return false', async () => {
-      semanticReleaseAdapter.run.mockResolvedValue(false)
+    it('should call release calculator 2 times if first attempt return false', async () => {
+      releaseCalculator.run.mockResolvedValue(false)
 
       try {
         await process({ ...OPTIONS, versionBump: 'default-minor' })
       } catch {}
 
       expect(gitClient.commit).toHaveBeenCalled()
-      expect(semanticReleaseAdapter.run).toHaveBeenCalledTimes(2)
+      expect(releaseCalculator.run).toHaveBeenCalledTimes(2)
       expect(gitClient.revert).toHaveBeenCalled()
     })
 
     it('should throw an error if unable to generate minor version', async () => {
-      semanticReleaseAdapter.run.mockResolvedValue(false)
+      releaseCalculator.run.mockResolvedValue(false)
 
       await expect(process({ ...OPTIONS, versionBump: 'default-minor' })).rejects.toThrow('Unable to generate new version even with "version-bump", could be present that doesn\'t respect feat: prefix')
     })
 
     it('should return empty release notes', async () => {
-      semanticReleaseAdapter.run.mockResolvedValueOnce(false)
-      semanticReleaseAdapter.run.mockResolvedValueOnce({
-        nextRelease: { version: '1.0.0', gitTag: 'v1.0.0', notes: 'Release notes2' },
+      releaseCalculator.run.mockResolvedValueOnce(false)
+      releaseCalculator.run.mockResolvedValueOnce({
+        version: '1.0.0', gitTag: 'v1.0.0', notes: 'Release notes2',
         branch: { name: 'main' }
       })
 
@@ -428,10 +420,10 @@ describe('ReleaseProcessor', () => {
   })
 
   describe('explicit version', () => {
-    it('should not call semanticReleaseAdapter', async () => {
+    it('should not call release calculator', async () => {
       await process({ ...OPTIONS, version: '2025.08.13' })
 
-      expect(semanticReleaseAdapter.run).not.toHaveBeenCalled()
+      expect(releaseCalculator.run).not.toHaveBeenCalled()
     })
 
     it('should return no notes and prerelease false', async () => {

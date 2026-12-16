@@ -2,9 +2,8 @@ import type { ExecSyncOptions } from 'child_process'
 import type { ExecException } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
-import type { BranchSpec, NextRelease } from 'semantic-release'
 import { expect, inject, type TestContext } from 'vitest'
-import type { ReleaseDetails } from '../../src/model.js'
+import type { BranchSpec, NextRelease, ReleaseDetails } from '../../src/model.js'
 import { exec } from '../../src/utils.js'
 
 export const TIMEOUT = 120_000 // 2 min
@@ -81,12 +80,15 @@ export class TestHelper {
     }
   }
 
+  /** Commit with the message as is (quotes, several paragraphs, empty), on top of a new file */
   public async commit(msg: string): Promise<void> {
     const cwd = this.testDir
     const options: ExecSyncOptions = { cwd, stdio: 'inherit' }
     await fs.promises.writeFile(`${cwd}/test${++counter}.txt`, 'test content', 'utf8')
     await exec('git add .', options)
-    await exec(`git commit -m "${msg}"`, options)
+    const msgFile = path.join(cwd, '.git', 'TEST_COMMIT_MSG')
+    await fs.promises.writeFile(msgFile, msg, 'utf8')
+    await exec(`git commit --allow-empty-message -F "${msgFile}"`, options)
   }
 
   public async git(cmd: string): Promise<string> {
@@ -225,6 +227,15 @@ export class TestHelper {
     await this.checkout(branch)
     await this.commit('fix: test\nBREAKING CHANGE: test')
     return this.runReleaseGen(opts)
+  }
+
+  /** Replace commit hashes, the date and the repository URL with placeholders: the notes text can be compared as is */
+  public static normalizeNotes(notes: string): string {
+    const repo = notes.match(/\(?(https?:\/\S+?)\/(compare|commit|issues)\//)?.[1]
+    return (repo ? notes.replaceAll(repo, '{repo}') : notes)
+      .replace(/\b[0-9a-f]{40}\b/g, '{hash}')
+      .replace(/\[[0-9a-f]{7}\]/g, '[{hash}]')
+      .replace(/\(\d{4}-\d{2}-\d{2}\)/g, '({date})')
   }
 
   public static async expectError(callable: () => Promise<void>): Promise<string> {
