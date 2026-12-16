@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.0.16](https://github.com/agilecustoms/release-gen/compare/v5.0.15...v5.0.16) (2026-12-16)
+
+### Dependencies update
+
+* distinct CI job summary titles per test kind, no error annotations from expected-failure tests ([c69fa51](https://github.com/agilecustoms/release-gen/commit/c69fa51f651900ad8eb002100ec79a1ff01e0a12))
+
+
 ## [5.0.15](https://github.com/agilecustoms/release-gen/compare/v5.0.14...v5.0.15) (2026-12-16)
 
 ### Miscellaneous
