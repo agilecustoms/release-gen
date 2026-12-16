@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.0.0-beta.4](https://github.com/agilecustoms/release-gen/compare/v6.0.0-beta.3...v6.0.0-beta.4) (2026-12-16)
+
+### Miscellaneous
+
+* update dependencies ([a7e0907](https://github.com/agilecustoms/release-gen/commit/a7e0907339ef0956a5812a2a2d87fe042b05246e))
+
+
 ## [6.0.0-beta.3](https://github.com/agilecustoms/release-gen/compare/v6.0.0-beta.2...v6.0.0-beta.3) (2026-12-16)
 
 ### Dependencies update
