@@ -1,5 +1,20 @@
 # Changelog
 
+## [6.0.0-beta.1](https://github.com/agilecustoms/release-gen/compare/v5.0.17...v6.0.0-beta.1) (2026-12-16)
+
+### ⚠ BREAKING CHANGES
+
+* own implementation of version and release notes generation, semantic-release removed
+
+### Dependencies update
+
+* release from the next branch too, as prerelease (beta) ([984db16](https://github.com/agilecustoms/release-gen/commit/984db161ce6c7e3ea20ff12258ff6ad11327bc52))
+
+### Features
+
+* own implementation of version and release notes generation, semantic-release removed ([f9ffa1b](https://github.com/agilecustoms/release-gen/commit/f9ffa1baffa36f337bc72544f1cb9458c2a00af2))
+
+
 ## [5.0.17](https://github.com/agilecustoms/release-gen/compare/v5.0.16...v5.0.17) (2026-12-16)
 
 ### Dependencies update

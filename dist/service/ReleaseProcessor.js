@@ -5,33 +5,26 @@ const MINOR_MAINTENANCE_BRANCH = /\d+\.\d+\.x/;
 const VERSION_BUMP_OPTIONS = ['default-minor', 'default-patch'];
 const DEFAULT_TAG_FORMAT = 'v${version}';
 export class ReleaseProcessor {
-    semanticReleaseAdapter;
+    releaseCalculator;
     changelogGenerator;
     gitClient;
-    constructor(semanticReleaseAdapter, changelogGenerator, gitClient) {
-        this.semanticReleaseAdapter = semanticReleaseAdapter;
+    constructor(releaseCalculator, changelogGenerator, gitClient) {
+        this.releaseCalculator = releaseCalculator;
         this.changelogGenerator = changelogGenerator;
         this.gitClient = gitClient;
     }
     async process(options) {
         this.validateInputs(options);
-        const currentBranch = await this.gitClient.getCurrentBranch(options.cwd);
+        const currentBranch = await this.gitClient.getCurrentBranch();
         if (options.version) {
             return this.explicitVersion(options, currentBranch);
         }
-        let result;
-        try {
-            result = await this.semanticRelease(options, currentBranch);
-        }
-        catch (e) {
-            this.handleSemanticReleaseError(e);
-            throw e;
-        }
+        let result = await this.releaseCalculator.run(options, currentBranch);
         let notesTmpFile = options.notesTmpFile;
         let notes = undefined;
         if (result) {
-            notes = result.nextRelease.notes;
-            if (!result.nextRelease.notes) {
+            notes = result.notes;
+            if (!result.notes) {
                 throw new ReleaseError('No release notes found in the next release. This is unexpected');
             }
         }
@@ -42,7 +35,7 @@ export class ReleaseProcessor {
             const commitType = options.versionBump === 'default-minor' ? 'feat' : 'fix';
             await this.gitClient.commit(commitType);
             try {
-                result = await this.semanticRelease(options, currentBranch);
+                result = await this.releaseCalculator.run(options, currentBranch);
                 if (!result) {
                     throw new ReleaseError('Unable to generate new version even with "version-bump", could be present that doesn\'t respect feat: prefix');
                 }
@@ -61,17 +54,14 @@ export class ReleaseProcessor {
             notesTmpFile = '';
         }
         const branch = result.branch;
-        if (branch.channel && result.nextRelease.channel) {
-            branch.channel = result.nextRelease.channel;
-        }
         let channel = branch.channel;
         if (!channel || channel.trim() === '') {
             const maintenance = branch.range
                 || MINOR_MAINTENANCE_BRANCH.test(branch.name) || MAINTENANCE_BRANCH.test(branch.name);
             channel = branch.prerelease || maintenance ? branch.name : 'latest';
         }
-        const version = result.nextRelease.version;
-        const toGitTag = this.gitTagFormatter(version, result.nextRelease.gitTag);
+        const version = result.version;
+        const toGitTag = this.gitTagFormatter(version, result.gitTag);
         const tags = [version];
         if (options.floatingTags) {
             this.addFloatingVersions(tags, version, branch);
@@ -178,33 +168,6 @@ export class ReleaseProcessor {
             tags,
             version
         };
-    }
-    handleSemanticReleaseError(e) {
-        if (!(e instanceof Error)) {
-            return;
-        }
-        if (e.message.includes('Invalid `tagFormat` option')) {
-            throw new ReleaseError('Invalid tag format (tag-format input or tagFormat in .releaserc.json)');
-        }
-    }
-    async semanticRelease(options, currentBranch) {
-        const opts = {
-            dryRun: true
-        };
-        opts['currentBranch'] = currentBranch;
-        if (options.tagFormat) {
-            opts.tagFormat = options.tagFormat;
-        }
-        if (options.branches) {
-            opts.branches = options.branches;
-        }
-        if (options.plugins) {
-            opts.plugins = options.plugins;
-        }
-        const config = {
-            cwd: options.cwd
-        };
-        return await this.semanticReleaseAdapter.run(opts, config);
     }
     gitTagFormatter(version, gitTag) {
         const index = gitTag.indexOf(version);
