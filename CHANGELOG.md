@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.0.0-beta.7](https://github.com/agilecustoms/release-gen/compare/v6.0.0-beta.6...v6.0.0-beta.7) (2026-12-17)
+
+### Bug Fixes
+
+* explicit prerelease version (1.2.3-beta.1) gets no floating versions, only the channel tag ([9378708](https://github.com/agilecustoms/release-gen/commit/9378708a01dbf8cc8869e47d4177af00b311ac2c))
+
+
 ## [6.0.0-beta.6](https://github.com/agilecustoms/release-gen/compare/v6.0.0-beta.5...v6.0.0-beta.6) (2026-12-17)
 
 ### Dependencies update
