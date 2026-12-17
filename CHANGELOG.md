@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.0.0-beta.5](https://github.com/agilecustoms/release-gen/compare/v6.0.0-beta.4...v6.0.0-beta.5) (2026-12-17)
+
+### Dependencies update
+
+* Node version in .node-version, workflow reads it via node-version-file ([56dbb75](https://github.com/agilecustoms/release-gen/commit/56dbb7596c2355ffabece6e23b2da74680f35551))
+
+
 ## [6.0.0-beta.4](https://github.com/agilecustoms/release-gen/compare/v6.0.0-beta.3...v6.0.0-beta.4) (2026-12-16)
 
 ### Miscellaneous
