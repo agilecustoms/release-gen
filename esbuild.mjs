@@ -10,8 +10,11 @@ await build({
   platform: 'node',
   target: 'node24',
   format: 'esm',
-  // bundled CommonJS dependencies (semver, micromatch, @actions/core) require Node built-ins
-  banner: { js: 'import { createRequire } from "node:module"; const require = createRequire(import.meta.url);' },
+  // bundled CommonJS dependencies (semver, micromatch, @actions/core) require Node built-ins.
+  // Alias: a dependency may import createRequire too
+  banner: {
+    js: 'import { createRequire as createRequire_ } from "node:module"; const require = createRequire_(import.meta.url);'
+  },
   minify: true,
   keepNames: true, // function and class names stay in stack traces
   legalComments: 'none',
