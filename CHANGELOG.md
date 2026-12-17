@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.0.0-beta.6](https://github.com/agilecustoms/release-gen/compare/v6.0.0-beta.5...v6.0.0-beta.6) (2026-12-17)
+
+### Dependencies update
+
+* alias createRequire in the esbuild banner, a dependency may import the same name ([7bef346](https://github.com/agilecustoms/release-gen/commit/7bef3461c09419951de9058cd025bd39c2628d76))
+
+
 ## [6.0.0-beta.5](https://github.com/agilecustoms/release-gen/compare/v6.0.0-beta.4...v6.0.0-beta.5) (2026-12-17)
 
 ### Dependencies update
