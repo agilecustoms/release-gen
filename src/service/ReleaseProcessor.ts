@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises'
+import semver from 'semver'
 import { type BranchObject, type ReleaseDetails, ReleaseError, type ReleaseOptions, type ReleaseResult } from '../model.js'
 import type { ReleaseCalculator } from '../release/ReleaseCalculator.js'
 import type { ChangelogGenerator } from './ChangelogGenerator.js'
@@ -164,7 +165,8 @@ export class ReleaseProcessor {
     const tagFormat = options.tagFormat || DEFAULT_TAG_FORMAT
     const toGitTag = (v: string): string => tagFormat.replace('${version}', v)
     const tags = [version]
-    if (options.floatingTags) {
+    // a prerelease (1.2.3-beta.1) has no floating versions, same as on a prerelease branch: only the channel moves
+    if (options.floatingTags && !semver.prerelease(version)) {
       let tag = version
       for (let lastDotIndex; (lastDotIndex = tag.lastIndexOf('.')) !== -1;) {
         tag = tag.slice(0, lastDotIndex)

@@ -521,6 +521,13 @@ describe('ReleaseProcessor', () => {
         expect(result.tags).toEqual(['2.1', '2', 'release'])
         expect(result.channel).toBe('release')
       })
+
+      it('should give a prerelease version only the channel tag', async () => {
+        const result = await process({ ...OPTIONS, version: '1.2.3-beta.1', floatingTags: true, releaseChannel: 'beta' })
+
+        expect(result.gitTags).toEqual(['v1.2.3-beta.1', 'beta'])
+        expect(result.tags).toEqual(['1.2.3-beta.1', 'beta'])
+      })
     })
   })
 })
