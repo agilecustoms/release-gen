@@ -41,6 +41,19 @@ floating-tags: false
     expect(release.gitTags).toEqual(['v0.6.0'])
   })
 
+  // the version and tags are computed, the changelog is not written, the notes go to the log only
+  it('dry-run', async () => {
+    await helper.checkout('int-test050')
+    await helper.commit('feat: dry')
+
+    const release: Release = await helper.runReleaseGen({ changelogFile: 'CHANGELOG.md', dryRun: true })
+
+    expect(release.version).toBe('0.6.0')
+    expect(release.gitTags).toEqual(['v0.6.0', 'v0.6', 'v0', 'latest'])
+    expect(release.notes).toBe('')
+    expect(await helper.readFile('CHANGELOG.md')).toBeUndefined()
+  })
+
   it('release-yml-unknown-key', async () => {
     await helper.checkout('int-test050')
     await helper.writeFile('.release.yml', 'tagFormat: x\n')

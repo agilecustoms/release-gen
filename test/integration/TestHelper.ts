@@ -20,6 +20,7 @@ export type TestOptions = {
   changelogFile?: string | false | null
   changelogTitle?: string
   config?: string
+  dryRun?: boolean
   floatingTags?: boolean
   // if 'releaseBranches' key is set but null or undefine, then use semantic-release default
   releaseBranches?: ReadonlyArray<BranchSpec> | BranchSpec | undefined
@@ -139,6 +140,9 @@ export class TestHelper {
     }
     if (opts.config) {
       env['INPUT_CONFIG'] = opts.config
+    }
+    if (opts.dryRun) {
+      env['INPUT_DRY_RUN'] = 'true'
     }
     if (opts.floatingTags !== undefined) {
       env['INPUT_FLOATING_TAGS'] = String(opts.floatingTags)

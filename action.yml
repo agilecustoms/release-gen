@@ -11,6 +11,9 @@ inputs:
   config:
     description: 'Release configuration as YAML, same schema as `.release.yml` (which wins over it), see agilecustoms/release docs/configuration.md'
     required: false
+  dry_run:
+    description: 'If true, compute and print the next version and release notes, write nothing: no changelog, no notes file. Outputs are set'
+    required: false
   floating_tags:
     description: 'When next version to be released is 1.2.4, then also release 1, 1.2 and latest. Empty: `floating-tags` of `config` / `.release.yml`, default true'
     required: false

@@ -1,0 +1,102 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/agilecustoms/release-gen/main/release.schema.json",
+  "title": "Release configuration (.release.yml)",
+  "description": "Release branches, commit types, tag format and changelog of a repository released by agilecustoms/release. Keys not set are taken from the layers below: the config input of the action, then the built-in defaults. See https://github.com/agilecustoms/release/blob/main/docs/configuration.md",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "branches": {
+      "description": "Release branches, in the order of the version ranges: maintenance branches, the release branch, prerelease branches. A name may be a glob",
+      "type": "array",
+      "items": {
+        "oneOf": [
+          { "type": "string", "minLength": 1 },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name"],
+            "properties": {
+              "name": { "description": "Branch name or glob, ex: main, 1.x.x, +([0-9])?(.{+([0-9]),x}).x", "type": "string", "minLength": 1 },
+              "channel": {
+                "description": "Release channel: a git tag that moves on each release. Defaults to the branch name (latest for the first release branch), false disables it",
+                "oneOf": [{ "type": "string", "minLength": 1 }, { "const": false }]
+              },
+              "prerelease": {
+                "description": "Prerelease branch: the version suffix (beta -> 2.0.0-beta.1), true for the branch name as suffix",
+                "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "boolean" }]
+              },
+              "range": { "description": "Version range of a maintenance branch with an arbitrary name, ex: 1.x.x", "type": "string", "minLength": 1 }
+            }
+          }
+        ]
+      }
+    },
+    "types": {
+      "description": "Commit type (the prefix before ':' or '(scope):') to what the commit means for the release. Merged per type and per field with the layers below; false removes the type",
+      "type": "object",
+      "additionalProperties": {
+        "oneOf": [
+          { "const": false },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "release": { "description": "Version bump the commit calls for, false for none. Required for a type the layers below don't have", "$ref": "#/$defs/release" },
+              "section": {
+                "description": "Section of the release notes and changelog, false for none: the commit is released but not shown",
+                "oneOf": [{ "type": "string", "minLength": 1 }, { "const": false }]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "rules": {
+      "description": "Version bump of the commits with a scope (and type), instead of the release of their type",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["scope", "release"],
+        "properties": {
+          "type": { "description": "Commit type the rule applies to, any type if omitted", "type": "string", "minLength": 1 },
+          "scope": { "description": "Commit scope the rule applies to, exact match", "type": "string", "minLength": 1 },
+          "release": { "$ref": "#/$defs/release" }
+        }
+      }
+    },
+    "breaking": {
+      "description": "Version bump of a breaking change ('!' after the type or a 'BREAKING CHANGE:' footer), whatever the type",
+      "enum": ["major", "minor", "patch"]
+    },
+    "tag-format": {
+      "description": "Git tag format with ${version}, ex: v${version} (default) or ${version} for bare tags",
+      "type": "string",
+      "pattern": "\\$\\{version\\}"
+    },
+    "floating-tags": {
+      "description": "Release 1.2.4 also releases 1.2, 1 and the channel (latest)",
+      "type": "boolean"
+    },
+    "changelog": {
+      "description": "Changelog file and its first line, false disables the changelog (the release notes still go to the GitHub release)",
+      "oneOf": [
+        { "const": false },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "file": { "description": "Changelog file path, default CHANGELOG.md", "type": "string", "minLength": 1 },
+            "title": { "description": "First line of the changelog, default '# Changelog', empty for none", "type": "string" }
+          }
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "release": {
+      "enum": ["major", "minor", "patch", false]
+    }
+  }
+}

@@ -53,6 +53,9 @@ export function parseConfig(text: string, source: string): ConfigLayer {
         break
       case 'tag-format':
         layer.tagFormat = asString(value, where)
+        if (!layer.tagFormat.includes('${version}')) {
+          throw new ReleaseError(`${where}: expected a format with \${version}, got ${describe(value)}`)
+        }
         break
       case 'floating-tags':
         layer.floatingTags = asBoolean(value, where)

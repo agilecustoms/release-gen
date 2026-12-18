@@ -16,6 +16,7 @@ const changelogFileInput = getInput('changelog_file')
 const changelogFile: string | false | undefined = changelogFileInput === 'false' ? false : changelogFileInput || undefined
 const changelogTitle: string | undefined = getInput('changelog_title') || undefined
 const config: string = getInput('config')
+const dryRun: boolean = getInput('dry_run') === 'true'
 const floatingTagsInput = getInput('floating_tags')
 const floatingTags: boolean | undefined = floatingTagsInput === '' ? undefined : floatingTagsInput !== 'false'
 const notesTmpFile: string = getInput('notes_tmp_file')
@@ -39,6 +40,7 @@ const options: ReleaseOptions = {
   changelogTitle,
   config,
   cwd,
+  dryRun,
   floatingTags,
   notesTmpFile,
   releaseBranches,

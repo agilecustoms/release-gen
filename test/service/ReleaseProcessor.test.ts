@@ -178,6 +178,22 @@ describe('ReleaseProcessor', () => {
       expect(changelogGenerator.generate).toHaveBeenCalledWith('CHANGELOG.md', 'Release notes', '# Changelog')
     })
 
+    it('should write nothing in dry run, outputs are set', async () => {
+      releaseCalculator.run.mockResolvedValue({
+        version: '1.0.0', gitTag: 'v1.0.0', notes: 'Release notes',
+        branch: { name: 'main' }
+      })
+
+      const result = await process({ ...OPTIONS, changelogFile: 'CHANGELOG.md', dryRun: true })
+
+      expect(changelogGenerator.generate).not.toHaveBeenCalled()
+      expect(result.notes).toBe('') // the notes file is not written
+      expect(result.notesTmpFile).toBe('')
+      expect(result.version).toBe('1.0.0')
+      expect(result.gitTags).toEqual(['v1.0.0', 'v1.0', 'v1', 'latest'])
+      expect(console.log).toHaveBeenCalledWith('Dry run: release 1.0.0 from branch main, release notes:\nRelease notes')
+    })
+
     it('should not generate changelog if changelogFile is false', async () => {
       releaseCalculator.run.mockResolvedValue({
         version: '1.0.0', gitTag: 'v1.0.0', notes: 'Release notes',

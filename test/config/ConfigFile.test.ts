@@ -59,6 +59,7 @@ changelog:
       ['rules: [{ scope: ui }]', 'config input: rules[0].release: expected major, minor, patch or false, got nothing'],
       ['breaking: false', 'config input: breaking: expected major, minor, patch, got false'],
       ['tag-format: ""', 'config input: tag-format: expected a non-empty string, got ""'],
+      ['tag-format: release', 'config input: tag-format: expected a format with ${version}, got "release"'],
       ['floating-tags: yes', 'config input: floating-tags: expected true or false, got "yes"'],
       ['changelog: CHANGELOG.md', 'config input: changelog: expected a mapping, got "CHANGELOG.md"'],
       ['changelog: { path: x }', 'config input: changelog: unknown key "path", the keys are: file, title'],

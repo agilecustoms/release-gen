@@ -64,7 +64,10 @@ export class ReleaseProcessor {
       }
     }
 
-    if (notes) {
+    if (options.dryRun) {
+      console.log(`Dry run: release ${result.version} from branch ${result.branch.name}, release notes:\n${notes ?? ''}`)
+      notesTmpFile = ''
+    } else if (notes) {
       if (config.changelog) {
         await this.changelogGenerator.generate(config.changelog.file, notes, config.changelog.title || undefined)
       }
