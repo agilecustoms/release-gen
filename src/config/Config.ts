@@ -50,7 +50,7 @@ export const DEFAULT_TYPES: Record<string, CommitTypeSpec> = {
   fix: { release: 'patch', section: 'Bug Fixes' },
   perf: { release: 'patch', section: 'Performance' },
   revert: { release: 'patch', section: 'Reverts' },
-  build: { release: 'patch', section: 'Dependencies update' },
+  build: { release: 'patch', section: 'Build System' },
   docs: { release: 'patch', section: 'Documentation' },
   misc: { release: 'patch', section: MISCELLANEOUS },
   // the other standard conventional types: a stray one is still released
