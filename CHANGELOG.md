@@ -1,5 +1,16 @@
 # Changelog
 
+## [6.0.0-beta.8](https://github.com/agilecustoms/release-gen/compare/v6.0.0-beta.7...v6.0.0-beta.8) (2026-12-18)
+
+### ⚠ BREAKING CHANGES
+
+* release configuration model with the built-in types (feat minor; fix, perf, revert, build, docs, misc patch)
+
+### Features
+
+* release configuration model with the built-in types (feat minor; fix, perf, revert, build, docs, misc patch) ([d11d48b](https://github.com/agilecustoms/release-gen/commit/d11d48b38b1ac7b3a2bf2e0398db19154e308035))
+
+
 ## [6.0.0-beta.7](https://github.com/agilecustoms/release-gen/compare/v6.0.0-beta.6...v6.0.0-beta.7) (2026-12-17)
 
 ### Bug Fixes
