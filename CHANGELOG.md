@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.0.0-beta.11](https://github.com/agilecustoms/release-gen/compare/v6.0.0-beta.10...v6.0.0-beta.11) (2026-12-18)
+
+### Build System
+
+* .release.yml replaces .releaserc.json, release@beta ([10b5b15](https://github.com/agilecustoms/release-gen/commit/10b5b15e7d6f5159bf9242226831a08cfd17a704))
+
+
 ## [6.0.0-beta.10](https://github.com/agilecustoms/release-gen/compare/v6.0.0-beta.9...v6.0.0-beta.10) (2026-12-18)
 
 ### Documentation
