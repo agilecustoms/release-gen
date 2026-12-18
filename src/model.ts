@@ -17,9 +17,10 @@ export type BranchSpec = string | BranchObject
 export type PluginSpec = string | [string, Record<string, unknown>]
 
 export type ReleaseOptions = {
-  changelogFile?: string
+  changelogFile?: string | false // false: no changelog
   changelogTitle?: string
-  floatingTags: boolean
+  config?: string // YAML, same schema as .release.yml
+  floatingTags?: boolean
   cwd: string
   notesTmpFile: string
   releaseBranches?: string

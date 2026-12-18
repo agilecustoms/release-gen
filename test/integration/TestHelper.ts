@@ -16,8 +16,10 @@ export const SEMANTIC_RELEASE_PLUGINS = [
 let counter = 0
 
 export type TestOptions = {
-  changelogFile?: string
+  // undefined: disabled, the built-in default would write CHANGELOG.md in every test; null: left to the config layers
+  changelogFile?: string | false | null
   changelogTitle?: string
+  config?: string
   floatingTags?: boolean
   // if 'releaseBranches' key is set but null or undefine, then use semantic-release default
   releaseBranches?: ReadonlyArray<BranchSpec> | BranchSpec | undefined
@@ -129,13 +131,18 @@ export class TestHelper {
       // This trick with 'GITHUB_REF' only works for non-PR builds, see node_modules/env-ci/services/github.js
       GITHUB_REF: branch,
     }
-    if (opts.changelogFile) {
-      env['INPUT_CHANGELOG_FILE'] = opts.changelogFile
+    if (opts.changelogFile !== null) {
+      env['INPUT_CHANGELOG_FILE'] = opts.changelogFile || 'false'
     }
     if (opts.changelogTitle) {
       env['INPUT_CHANGELOG_TITLE'] = opts.changelogTitle
     }
-    env['INPUT_FLOATING_TAGS'] = opts.floatingTags === false ? 'false' : 'true'
+    if (opts.config) {
+      env['INPUT_CONFIG'] = opts.config
+    }
+    if (opts.floatingTags !== undefined) {
+      env['INPUT_FLOATING_TAGS'] = String(opts.floatingTags)
+    }
     if (!('releaseBranches' in opts)) {
       opts.releaseBranches = [branch]
     }

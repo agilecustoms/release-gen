@@ -18,10 +18,13 @@ const changelogGenerator = {
 const gitClient = {
   commit: vi.fn(),
   revert: vi.fn(),
-  getCurrentBranch: vi.fn()
-} as GitClient & { commit: Mock, revert: Mock, getCurrentBranch: Mock }
+  getCurrentBranch: vi.fn(),
+  getOriginUrl: vi.fn()
+} as GitClient & { commit: Mock, revert: Mock, getCurrentBranch: Mock, getOriginUrl: Mock }
 
 const OPTIONS = {
+  changelogFile: false,
+  cwd: '/nonexistent',
   floatingTags: true,
   notesTmpFile: '/tmp/release-gen-notes',
   tagFormat: 'v${version}'
@@ -47,7 +50,9 @@ describe('ReleaseProcessor', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.spyOn(console, 'log').mockImplementation(() => {})
     gitClient.getCurrentBranch.mockResolvedValue('main')
+    gitClient.getOriginUrl.mockResolvedValue('https://github.com/my-company/my-repo.git')
   })
 
   describe('validateInputs', () => {
@@ -124,17 +129,29 @@ describe('ReleaseProcessor', () => {
       expect(args![0].branches).toEqual(['main'])
     })
 
-    it('should pass release plugins to release calculator', async () => {
-      const options = { ...OPTIONS, releasePlugins: '["@semantic-release/commit-analyzer"]' }
+    it('should pass release plugins to release calculator as types', async () => {
+      const plugins = [['@semantic-release/commit-analyzer', { releaseRules: [{ type: 'docs', release: 'minor' }] }]]
+      const options = { ...OPTIONS, releasePlugins: JSON.stringify(plugins) }
 
       try {
         await process(options)
-      } catch (e) {
-        console.log(e)
-      }
+      } catch {}
 
       const args = releaseCalculator.run.mock.calls[0]
-      expect(args![0].plugins).toEqual(['@semantic-release/commit-analyzer'])
+      expect(args![0].types).toMatchObject({ docs: { release: 'minor' }, feat: { release: 'minor', section: 'Features' } })
+      expect(args![0].types).not.toHaveProperty('misc')
+    })
+
+    it('should pass the config input to release calculator', async () => {
+      const options = { ...OPTIONS, config: 'types:\n  feat: false\nbreaking: minor\n' }
+
+      try {
+        await process(options)
+      } catch {}
+
+      const args = releaseCalculator.run.mock.calls[0]
+      expect(args![0].breaking).toBe('minor')
+      expect(args![0].types).not.toHaveProperty('feat')
     })
 
     it('should generate changelog if changelogFile is provided', async () => {
@@ -147,6 +164,29 @@ describe('ReleaseProcessor', () => {
       await process(options)
 
       expect(changelogGenerator.generate).toHaveBeenCalledWith('CHANGELOG.md', 'Release notes', 'Changelog')
+    })
+
+    it('should generate the default changelog w/o changelog inputs', async () => {
+      const options = { ...OPTIONS, changelogFile: undefined }
+      releaseCalculator.run.mockResolvedValue({
+        version: '1.0.0', gitTag: 'v1.0.0', notes: 'Release notes',
+        branch: { name: 'main' }
+      })
+
+      await process(options)
+
+      expect(changelogGenerator.generate).toHaveBeenCalledWith('CHANGELOG.md', 'Release notes', '# Changelog')
+    })
+
+    it('should not generate changelog if changelogFile is false', async () => {
+      releaseCalculator.run.mockResolvedValue({
+        version: '1.0.0', gitTag: 'v1.0.0', notes: 'Release notes',
+        branch: { name: 'main' }
+      })
+
+      await process()
+
+      expect(changelogGenerator.generate).not.toHaveBeenCalled()
     })
 
     it('should return release with nextVersion and notes', async () => {

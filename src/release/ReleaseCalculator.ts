@@ -1,11 +1,11 @@
 import semver from 'semver'
-import { type PluginSpec, ReleaseError, type ReleaseOptions, type ReleaseResult, type ReleaseType } from '../model.js'
+import type { RepositoryConfig } from '../config/ConfigLoader.js'
+import { ReleaseError, type ReleaseResult, type ReleaseType } from '../model.js'
 import type { GitClient } from '../service/GitClient.js'
 import { expandBranches, findBranchSpec, normalizeBranches, type RemoteBranch } from './Branches.js'
 import { CommitParser } from './CommitParser.js'
 import { generateNotes } from './NotesGenerator.js'
 import { analyzeCommit, filterReverted, higherReleaseType } from './ReleaseAnalyzer.js'
-import { loadReleaseConfig } from './ReleaseConfig.js'
 import { getReferenceActions, parseRepositoryUrl, toAuthUrl } from './RepositoryUrl.js'
 import { hasOneVersionPlaceholder, makeTag, parseTagNotes, parseTags } from './Tags.js'
 import { findLastRelease, nextVersion } from './VersionCalculator.js'
@@ -14,14 +14,7 @@ import { findLastRelease, nextVersion } from './VersionCalculator.js'
 export class ReleaseCalculator {
   constructor(private readonly git: GitClient) {}
 
-  public async run(options: ReleaseOptions, currentBranch: string): Promise<ReleaseResult> {
-    const overrides = {
-      branches: options.branches === undefined ? undefined : [options.branches].flat(),
-      tagFormat: options.tagFormat,
-      plugins: options.plugins as PluginSpec[] | undefined
-    }
-    const originUrl = await this.git.getOriginUrl()
-    const config = await loadReleaseConfig(options.cwd, overrides, originUrl)
+  public async run(config: RepositoryConfig, currentBranch: string): Promise<ReleaseResult> {
     await this.checkTagFormat(config.tagFormat)
     findBranchSpec(config.branches, currentBranch) // fails early with a clear message for a non-release branch
 
@@ -81,7 +74,7 @@ export class ReleaseCalculator {
   private async checkTagFormat(tagFormat: string): Promise<void> {
     const valid = hasOneVersionPlaceholder(tagFormat) && await this.git.isValidTagName(makeTag(tagFormat, '0.0.0'))
     if (!valid) {
-      throw new ReleaseError('Invalid tag format (tag-format input or tagFormat in .releaserc.json)')
+      throw new ReleaseError('Invalid tag format (tag-format input or key of .release.yml)')
     }
   }
 }

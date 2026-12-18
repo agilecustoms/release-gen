@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises'
 import semver from 'semver'
-import { DEFAULT_CONFIG } from '../config/Config.js'
-import { type BranchObject, type ReleaseDetails, ReleaseError, type ReleaseOptions, type ReleaseResult } from '../model.js'
+import { loadConfig, type RepositoryConfig } from '../config/ConfigLoader.js'
+import { type BranchObject, type PluginSpec, type ReleaseDetails, ReleaseError, type ReleaseOptions, type ReleaseResult } from '../model.js'
 import type { ReleaseCalculator } from '../release/ReleaseCalculator.js'
 import type { ChangelogGenerator } from './ChangelogGenerator.js'
 import type { GitClient } from './GitClient.js'
@@ -21,12 +21,24 @@ export class ReleaseProcessor {
     this.validateInputs(options)
 
     const currentBranch = await this.gitClient.getCurrentBranch()
+    const originUrl = await this.gitClient.getOriginUrl()
+    const config = await loadConfig(options.cwd, {
+      config: options.config,
+      tagFormat: options.tagFormat,
+      floatingTags: options.floatingTags,
+      changelogFile: options.changelogFile,
+      changelogTitle: options.changelogTitle,
+      legacy: {
+        branches: options.branches === undefined ? undefined : [options.branches].flat(),
+        plugins: options.plugins as PluginSpec[] | undefined
+      }
+    }, originUrl)
 
     if (options.version) {
-      return this.explicitVersion(options, currentBranch)
+      return this.explicitVersion(options, config, currentBranch)
     }
 
-    let result: ReleaseResult = await this.releaseCalculator.run(options, currentBranch)
+    let result: ReleaseResult = await this.releaseCalculator.run(config, currentBranch)
 
     let notesTmpFile = options.notesTmpFile
     let notes: string | undefined = undefined
@@ -43,7 +55,7 @@ export class ReleaseProcessor {
       const commitType = options.versionBump === 'default-minor' ? 'feat' : 'fix'
       await this.gitClient.commit(commitType) // not in 'try': if it fails, there is no commit to revert
       try {
-        result = await this.releaseCalculator.run(options, currentBranch)
+        result = await this.releaseCalculator.run(config, currentBranch)
         if (!result) {
           throw new ReleaseError('Unable to generate new version even with "version-bump", could be present that doesn\'t respect feat: prefix')
         }
@@ -53,8 +65,8 @@ export class ReleaseProcessor {
     }
 
     if (notes) {
-      if (options.changelogFile) {
-        await this.changelogGenerator.generate(options.changelogFile, notes, options.changelogTitle)
+      if (config.changelog) {
+        await this.changelogGenerator.generate(config.changelog.file, notes, config.changelog.title || undefined)
       }
 
       await fs.writeFile(notesTmpFile, notes, 'utf8')
@@ -78,11 +90,11 @@ export class ReleaseProcessor {
     const version = result.version
     const toGitTag = this.gitTagFormatter(version, result.gitTag)
     const tags = [version]
-    if (options.floatingTags) {
+    if (config.floatingTags) {
       this.addFloatingVersions(tags, version, branch)
     }
     const gitTags = tags.map(toGitTag)
-    if (options.floatingTags) {
+    if (config.floatingTags) {
       if ((branch.channel || branch.channel === undefined) && channel !== branch.name) {
         gitTags.push(channel)
       }
@@ -152,7 +164,7 @@ export class ReleaseProcessor {
     }
   }
 
-  private explicitVersion(options: ReleaseOptions, currentBranch: string): ReleaseDetails {
+  private explicitVersion(options: ReleaseOptions, config: RepositoryConfig, currentBranch: string): ReleaseDetails {
     let channel = options.releaseChannel
     if (channel === false) {
       channel = currentBranch
@@ -162,11 +174,10 @@ export class ReleaseProcessor {
 
     // tolerate 'v' prefix in explicit version (v1.2.3 -> 1.2.3): version is bare, tag format adds 'v' to git tags
     const version = options.version!.replace(/^v(?=\d)/, '')
-    const tagFormat = options.tagFormat || DEFAULT_CONFIG.tagFormat
-    const toGitTag = (v: string): string => tagFormat.replace('${version}', v)
+    const toGitTag = (v: string): string => config.tagFormat.replace('${version}', v)
     const tags = [version]
     // a prerelease (1.2.3-beta.1) has no floating versions, same as on a prerelease branch: only the channel moves
-    if (options.floatingTags && !semver.prerelease(version)) {
+    if (config.floatingTags && !semver.prerelease(version)) {
       let tag = version
       for (let lastDotIndex; (lastDotIndex = tag.lastIndexOf('.')) !== -1;) {
         tag = tag.slice(0, lastDotIndex)
@@ -174,7 +185,7 @@ export class ReleaseProcessor {
       }
     }
     const gitTags = tags.map(toGitTag)
-    if (options.floatingTags && options.releaseChannel !== false) {
+    if (config.floatingTags && options.releaseChannel !== false) {
       tags.push(channel)
       if (channel !== currentBranch) {
         gitTags.push(channel)
@@ -192,8 +203,8 @@ export class ReleaseProcessor {
   }
 
   /**
-   * The release has both version (1.2.3) and gitTag (v1.2.3) - the version with tag format applied.
-   * Tag format may come from input or .releaserc.json, so infer it from gitTag rather than from options
+   * The release has both version (1.2.3) and gitTag (v1.2.3) - the version with tag format applied,
+   * inferred from gitTag
    */
   private gitTagFormatter(version: string, gitTag: string): (v: string) => string {
     const index = gitTag.indexOf(version)

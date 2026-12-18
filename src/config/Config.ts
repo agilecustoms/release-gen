@@ -13,6 +13,12 @@ export type Rule = {
   release: ReleaseType | false
 }
 
+/** Changelog file and its first line (empty: none) */
+export type Changelog = {
+  file: string
+  title: string
+}
+
 /** Release configuration of a repository, see docs/configuration.md of agilecustoms/release */
 export type Config = {
   branches: BranchSpec[]
@@ -20,6 +26,20 @@ export type Config = {
   rules: Rule[]
   breaking: ReleaseType
   tagFormat: string
+  floatingTags: boolean
+  changelog: Changelog | false
+}
+
+/** A type in a layer: the fields it sets. `section: false` removes the section of the layers below */
+export type CommitTypeLayer = {
+  release?: ReleaseType | false
+  section?: string | false
+}
+
+/** One layer of the configuration: only the keys it sets. `false` removes a type, a partial changelog keeps the rest */
+export type ConfigLayer = Partial<Omit<Config, 'types' | 'changelog'>> & {
+  types?: Record<string, CommitTypeLayer | false>
+  changelog?: Partial<Changelog> | false
 }
 
 const MISCELLANEOUS = 'Miscellaneous'
@@ -44,10 +64,14 @@ export const DEFAULT_TYPES: Record<string, CommitTypeSpec> = {
 /** Maintenance branches by name (`1.x.x`, `1.2.x`), the same glob as semantic-release */
 export const MAINTENANCE_GLOB = '+([0-9])?(.{+([0-9]),x}).x'
 
+export const DEFAULT_CHANGELOG: Changelog = { file: 'CHANGELOG.md', title: '# Changelog' }
+
 export const DEFAULT_CONFIG: Config = {
   branches: [MAINTENANCE_GLOB, 'main', { name: 'next', prerelease: 'beta' }],
   types: DEFAULT_TYPES,
   rules: [],
   breaking: 'major',
-  tagFormat: 'v${version}'
+  tagFormat: 'v${version}',
+  floatingTags: true,
+  changelog: DEFAULT_CHANGELOG
 }

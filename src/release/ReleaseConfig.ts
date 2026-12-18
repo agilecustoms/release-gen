@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import micromatch from 'micromatch'
-import { type CommitTypeSpec, type Config, DEFAULT_CONFIG, type Rule } from '../config/Config.js'
+import { type CommitTypeSpec, type Config, type ConfigLayer, DEFAULT_TYPES, type Rule } from '../config/Config.js'
 import { type BranchSpec, type PluginSpec, ReleaseError, type ReleaseType } from '../model.js'
 
 const CONFIG_FILE = '.releaserc.json'
@@ -38,14 +38,16 @@ export const SEMANTIC_RELEASE_TYPES: CommitType[] = [
 /** Default rules of @semantic-release/commit-analyzer by type (breaking changes are `breaking` of the config) */
 const SEMANTIC_RELEASE_RULES: Record<string, ReleaseType> = { feat: 'minor', fix: 'patch', perf: 'patch', revert: 'patch' }
 
-/** Config of the released repository with the repository URL, which is not a configuration key */
-export type RepositoryConfig = Config & { repositoryUrl: string }
-
-/** Overrides of the config file, from the action inputs */
-export type ConfigOverrides = {
+/** The old inputs release_branches and release_plugins, parsed */
+export type LegacyOverrides = {
   branches?: BranchSpec[]
-  tagFormat?: string
   plugins?: PluginSpec[]
+}
+
+/** The old format as a configuration layer, with the repository URL it names (or package.json, or the origin) */
+export type LegacyConfig = {
+  layer: ConfigLayer
+  repositoryUrl: string
 }
 
 type PluginOptions = Record<string, unknown>
@@ -55,13 +57,23 @@ const NOTES_GENERATOR = '@semantic-release/release-notes-generator'
 // part of the default plugins of semantic-release, so a config may list them: dropped silently
 const IGNORED_PLUGINS = ['@semantic-release/npm', '@semantic-release/github']
 
-/** Config in the semantic-release format: `.releaserc.json` (if any) under action inputs, with defaults */
-export async function loadReleaseConfig(
-  cwd: string, overrides: ConfigOverrides, originUrl: string
-): Promise<RepositoryConfig> {
+/**
+ * Config in the semantic-release format: `.releaserc.json` (if any) under the old inputs, as a layer.
+ * Plugin options replace the types whole, as they did in semantic-release: a built-in type they lack is removed
+ */
+export async function loadLegacyConfig(
+  cwd: string, overrides: LegacyOverrides, originUrl: string
+): Promise<LegacyConfig> {
   const file = await readJson(path.join(cwd, CONFIG_FILE)) ?? {}
-  const branches = overrides.branches ?? toArray(file['branches'] as BranchSpec[] | BranchSpec | undefined) ?? DEFAULT_CONFIG.branches
-  const tagFormat = overrides.tagFormat || (file['tagFormat'] as string | undefined) || DEFAULT_CONFIG.tagFormat
+  const layer: ConfigLayer = {}
+  const branches = overrides.branches ?? toArray(file['branches'] as BranchSpec[] | BranchSpec | undefined)
+  if (branches) {
+    layer.branches = branches
+  }
+  const tagFormat = file['tagFormat'] as string | undefined
+  if (tagFormat) {
+    layer.tagFormat = tagFormat
+  }
   const plugins = overrides.plugins ?? (file['plugins'] as PluginSpec[] | undefined) ?? []
   const { analyzer, notesGenerator } = parsePlugins(plugins)
   const repositoryUrl = (file['repositoryUrl'] as string | undefined) || await readPackageRepositoryUrl(cwd) || originUrl
@@ -71,11 +83,16 @@ export async function loadReleaseConfig(
 
   const releaseRules = analyzer['releaseRules'] as ReleaseRule[] | undefined
   const commitTypes = (notesGenerator['presetConfig'] as { types?: CommitType[] } | undefined)?.types
-  // no plugin options: the built-in types, not those of semantic-release
-  const converted = releaseRules || commitTypes
-    ? convertTypes(releaseRules ?? [], commitTypes ?? SEMANTIC_RELEASE_TYPES)
-    : { types: DEFAULT_CONFIG.types, rules: DEFAULT_CONFIG.rules }
-  return { ...converted, branches, tagFormat, repositoryUrl, breaking: DEFAULT_CONFIG.breaking }
+  if (releaseRules || commitTypes) { // plugins w/o options leave the built-in types
+    const { types, rules } = convertTypes(releaseRules ?? [], commitTypes ?? SEMANTIC_RELEASE_TYPES)
+    // a hidden type stays hidden over a built-in section
+    layer.types = Object.fromEntries(Object.entries(types).map(([type, spec]) => [type, { section: false, ...spec }]))
+    for (const type of Object.keys(DEFAULT_TYPES)) {
+      layer.types[type] ??= false
+    }
+    layer.rules = rules
+  }
+  return { layer, repositoryUrl }
 }
 
 /** Options of the two plugins release-gen implements; other plugins are skipped */

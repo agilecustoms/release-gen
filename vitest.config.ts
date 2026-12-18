@@ -28,7 +28,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'unit',
-          include: ['test/service/**/*.test.ts', 'test/release/**/*.test.ts'],
+          include: ['test/config/**/*.test.ts', 'test/service/**/*.test.ts', 'test/release/**/*.test.ts'],
         }
       },
       {

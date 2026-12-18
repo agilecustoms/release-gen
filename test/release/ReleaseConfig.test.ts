@@ -2,8 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { DEFAULT_CONFIG } from '../../src/config/Config.js'
-import { convertTypes, loadReleaseConfig, parsePlugins, SEMANTIC_RELEASE_TYPES } from '../../src/release/ReleaseConfig.js'
+import { convertTypes, loadLegacyConfig, parsePlugins, SEMANTIC_RELEASE_TYPES } from '../../src/release/ReleaseConfig.js'
 
 describe('ReleaseConfig', () => {
   describe('parsePlugins', () => {
@@ -91,7 +90,7 @@ describe('ReleaseConfig', () => {
     })
   })
 
-  describe('loadReleaseConfig', () => {
+  describe('loadLegacyConfig', () => {
     let dir: string
 
     beforeEach(() => {
@@ -102,13 +101,10 @@ describe('ReleaseConfig', () => {
       fs.rmSync(dir, { recursive: true, force: true })
     })
 
-    it('should use the built-in defaults and the origin URL w/o a config file', async () => {
-      const config = await loadReleaseConfig(dir, {}, 'https://github.com/my-company/my-repo.git')
+    it('should give an empty layer and the origin URL w/o a config file', async () => {
+      const config = await loadLegacyConfig(dir, {}, 'https://github.com/my-company/my-repo.git')
 
-      expect(config).toEqual({
-        ...DEFAULT_CONFIG,
-        repositoryUrl: 'https://github.com/my-company/my-repo.git'
-      })
+      expect(config).toEqual({ layer: {}, repositoryUrl: 'https://github.com/my-company/my-repo.git' })
     })
 
     it('should read .releaserc.json, inputs win over the file', async () => {
@@ -119,36 +115,38 @@ describe('ReleaseConfig', () => {
         plugins: [['@semantic-release/release-notes-generator', { presetConfig: { types: [{ type: 'misc', section: 'Misc' }] } }]]
       }))
 
-      const fromFile = await loadReleaseConfig(dir, {}, '')
-      const overridden = await loadReleaseConfig(dir, { branches: ['next'], tagFormat: 'r${version}', plugins: [] }, '')
+      const fromFile = await loadLegacyConfig(dir, {}, '')
+      const overridden = await loadLegacyConfig(dir, { branches: ['next'], plugins: [] }, '')
 
-      expect(fromFile).toMatchObject({ branches: ['main'], tagFormat: '${version}', types: { misc: { release: false, section: 'Misc' }, feat: { release: 'minor' } } })
-      expect(fromFile.types).not.toHaveProperty('docs')
-      expect(overridden).toMatchObject({ branches: ['next'], tagFormat: 'r${version}', types: DEFAULT_CONFIG.types })
+      expect(fromFile.repositoryUrl).toBe('https://github.com/my-company/my-repo')
+      expect(fromFile.layer).toMatchObject({ branches: ['main'], tagFormat: '${version}', rules: [] })
+      // plugin options replace the types whole: the built-in types the old config lacks are removed by the layer
+      expect(fromFile.layer.types).toMatchObject({ misc: { release: false, section: 'Misc' }, feat: { release: 'minor', section: false }, docs: false, build: false })
+      expect(overridden.layer).toEqual({ branches: ['next'], tagFormat: '${version}' })
     })
 
-    it('should take the built-in types when the plugins have no options', async () => {
+    it('should leave the types alone when the plugins have no options', async () => {
       fs.writeFileSync(path.join(dir, '.releaserc.json'), JSON.stringify({
         plugins: ['@semantic-release/commit-analyzer', '@semantic-release/release-notes-generator']
       }))
 
-      expect((await loadReleaseConfig(dir, {}, 'origin')).types).toBe(DEFAULT_CONFIG.types)
+      expect((await loadLegacyConfig(dir, {}, 'origin')).layer).toEqual({})
     })
 
     it('should take the repository URL from package.json before the origin', async () => {
       fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ repository: { url: 'git+https://github.com/my-company/my-repo.git' } }))
 
-      expect((await loadReleaseConfig(dir, {}, 'origin')).repositoryUrl).toBe('git+https://github.com/my-company/my-repo.git')
+      expect((await loadLegacyConfig(dir, {}, 'origin')).repositoryUrl).toBe('git+https://github.com/my-company/my-repo.git')
     })
 
     it('should fail w/o any repository URL', async () => {
-      await expect(loadReleaseConfig(dir, {}, '')).rejects.toThrow('Repository URL not found')
+      await expect(loadLegacyConfig(dir, {}, '')).rejects.toThrow('Repository URL not found')
     })
 
     it('should fail on an invalid config file', async () => {
       fs.writeFileSync(path.join(dir, '.releaserc.json'), '{')
 
-      await expect(loadReleaseConfig(dir, {}, 'origin')).rejects.toThrow('Failed to parse')
+      await expect(loadLegacyConfig(dir, {}, 'origin')).rejects.toThrow('Failed to parse')
     })
   })
 })

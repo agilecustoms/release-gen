@@ -11,9 +11,13 @@ console.log('Node version: ' + process.version)
 function getInput(name: string): string {
   return core.getInput(name, { required: false })
 }
-const changelogFile: string = getInput('changelog_file')
-const changelogTitle: string = getInput('changelog_title')
-const floatingTags: boolean = getInput('floating_tags') !== 'false'
+// an empty input is not set: the value comes from .release.yml, the config input or the built-in default
+const changelogFileInput = getInput('changelog_file')
+const changelogFile: string | false | undefined = changelogFileInput === 'false' ? false : changelogFileInput || undefined
+const changelogTitle: string | undefined = getInput('changelog_title') || undefined
+const config: string = getInput('config')
+const floatingTagsInput = getInput('floating_tags')
+const floatingTags: boolean | undefined = floatingTagsInput === '' ? undefined : floatingTagsInput !== 'false'
 const notesTmpFile: string = getInput('notes_tmp_file')
 const releaseBranches: string = getInput('release_branches')
 const releaseChannel: string | false = getInput('release_channel') === 'false' ? false : getInput('release_channel')
@@ -33,6 +37,7 @@ const cwd = process.env.GITHUB_WORKSPACE!
 const options: ReleaseOptions = {
   changelogFile,
   changelogTitle,
+  config,
   cwd,
   floatingTags,
   notesTmpFile,
