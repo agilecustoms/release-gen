@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import micromatch from 'micromatch'
-import { type CommitTypeSpec, type Config, type ConfigLayer, DEFAULT_TYPES, type Rule } from '../config/Config.js'
+import { type CommitTypeLayer, type CommitTypeSpec, type Config, type ConfigLayer, DEFAULT_TYPES, type Rule } from '../config/Config.js'
 import { type BranchSpec, type PluginSpec, ReleaseError, type ReleaseType } from '../model.js'
 
 const CONFIG_FILE = '.releaserc.json'
@@ -44,10 +44,14 @@ export type LegacyOverrides = {
   plugins?: PluginSpec[]
 }
 
-/** The old format as a configuration layer, with the repository URL it names (or package.json, or the origin) */
+/**
+ * The old format as a configuration layer, with the repository URL it names (or package.json, or the origin).
+ * `sources` names what was found (the file, the inputs): empty if the repository has no old configuration
+ */
 export type LegacyConfig = {
   layer: ConfigLayer
   repositoryUrl: string
+  sources: string[]
 }
 
 type PluginOptions = Record<string, unknown>
@@ -64,19 +68,24 @@ const IGNORED_PLUGINS = ['@semantic-release/npm', '@semantic-release/github']
 export async function loadLegacyConfig(
   cwd: string, overrides: LegacyOverrides, originUrl: string
 ): Promise<LegacyConfig> {
-  const file = await readJson(path.join(cwd, CONFIG_FILE)) ?? {}
+  const file = await readJson(path.join(cwd, CONFIG_FILE))
+  const sources = [
+    file && CONFIG_FILE,
+    overrides.branches && 'release_branches input',
+    overrides.plugins && 'release_plugins input'
+  ].filter((source): source is string => !!source)
   const layer: ConfigLayer = {}
-  const branches = overrides.branches ?? toArray(file['branches'] as BranchSpec[] | BranchSpec | undefined)
+  const branches = overrides.branches ?? toArray(file?.['branches'] as BranchSpec[] | BranchSpec | undefined)
   if (branches) {
     layer.branches = branches
   }
-  const tagFormat = file['tagFormat'] as string | undefined
+  const tagFormat = file?.['tagFormat'] as string | undefined
   if (tagFormat) {
     layer.tagFormat = tagFormat
   }
-  const plugins = overrides.plugins ?? (file['plugins'] as PluginSpec[] | undefined) ?? []
+  const plugins = overrides.plugins ?? (file?.['plugins'] as PluginSpec[] | undefined) ?? []
   const { analyzer, notesGenerator } = parsePlugins(plugins)
-  const repositoryUrl = (file['repositoryUrl'] as string | undefined) || await readPackageRepositoryUrl(cwd) || originUrl
+  const repositoryUrl = (file?.['repositoryUrl'] as string | undefined) || await readPackageRepositoryUrl(cwd) || originUrl
   if (!repositoryUrl) {
     throw new ReleaseError('Repository URL not found: no "repositoryUrl" in .releaserc.json, "repository" in package.json or git remote "origin"')
   }
@@ -85,14 +94,18 @@ export async function loadLegacyConfig(
   const commitTypes = (notesGenerator['presetConfig'] as { types?: CommitType[] } | undefined)?.types
   if (releaseRules || commitTypes) { // plugins w/o options leave the built-in types
     const { types, rules } = convertTypes(releaseRules ?? [], commitTypes ?? SEMANTIC_RELEASE_TYPES)
-    // a hidden type stays hidden over a built-in section
-    layer.types = Object.fromEntries(Object.entries(types).map(([type, spec]) => [type, { section: false, ...spec }]))
-    for (const type of Object.keys(DEFAULT_TYPES)) {
-      layer.types[type] ??= false
+    // a hidden type stays hidden over a built-in section, a built-in type the old config lacks is removed
+    const layerTypes: Record<string, CommitTypeLayer | false> = {}
+    for (const [type, spec] of Object.entries(types)) {
+      layerTypes[type] = { ...spec, section: spec.section ?? false }
     }
+    for (const type of Object.keys(DEFAULT_TYPES)) {
+      layerTypes[type] ??= false
+    }
+    layer.types = layerTypes
     layer.rules = rules
   }
-  return { layer, repositoryUrl }
+  return { layer, repositoryUrl, sources }
 }
 
 /** Options of the two plugins release-gen implements; other plugins are skipped */

@@ -104,7 +104,7 @@ describe('ReleaseConfig', () => {
     it('should give an empty layer and the origin URL w/o a config file', async () => {
       const config = await loadLegacyConfig(dir, {}, 'https://github.com/my-company/my-repo.git')
 
-      expect(config).toEqual({ layer: {}, repositoryUrl: 'https://github.com/my-company/my-repo.git' })
+      expect(config).toEqual({ layer: {}, repositoryUrl: 'https://github.com/my-company/my-repo.git', sources: [] })
     })
 
     it('should read .releaserc.json, inputs win over the file', async () => {
@@ -119,6 +119,8 @@ describe('ReleaseConfig', () => {
       const overridden = await loadLegacyConfig(dir, { branches: ['next'], plugins: [] }, '')
 
       expect(fromFile.repositoryUrl).toBe('https://github.com/my-company/my-repo')
+      expect(fromFile.sources).toEqual(['.releaserc.json'])
+      expect(overridden.sources).toEqual(['.releaserc.json', 'release_branches input', 'release_plugins input'])
       expect(fromFile.layer).toMatchObject({ branches: ['main'], tagFormat: '${version}', rules: [] })
       // plugin options replace the types whole: the built-in types the old config lacks are removed by the layer
       expect(fromFile.layer.types).toMatchObject({ misc: { release: false, section: 'Misc' }, feat: { release: 'minor', section: false }, docs: false, build: false })

@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { parse, stringify } from 'yaml'
+import { Document, parse, type YAMLMap } from 'yaml'
 import { type BranchObject, type BranchSpec, RELEASE_TYPES, ReleaseError, type ReleaseType } from '../model.js'
 import { type Changelog, type CommitTypeLayer, type CommitTypeSpec, type Config, type ConfigLayer, DEFAULT_CHANGELOG, type Rule } from './Config.js'
 
@@ -109,20 +109,26 @@ export function mergeConfig(base: Config, layer: ConfigLayer, source: string): C
   }
 }
 
-/** The configuration as `.release.yml` text */
-export function toYaml(config: Config): string {
-  const doc: Record<string, unknown> = {
-    branches: config.branches,
-    types: config.types,
+/** A configuration (or a layer of it) as `.release.yml` text: the keys it sets, in the order of the schema */
+export function toYaml(config: ConfigLayer): string {
+  const keys: [string, unknown][] = [
+    ['branches', config.branches],
+    ['types', config.types],
+    ['rules', config.rules?.length ? config.rules : undefined],
+    ['breaking', config.breaking],
+    ['tag-format', config.tagFormat],
+    ['floating-tags', config.floatingTags],
+    ['changelog', config.changelog]
+  ]
+  const doc = new Document(Object.fromEntries(keys.filter(([, value]) => value !== undefined)))
+  // a type on one line, as in the documentation: feat: { release: minor, section: Features }
+  const types = doc.get('types') as YAMLMap | undefined
+  for (const pair of types?.items ?? []) {
+    if (pair.value instanceof Object && 'items' in pair.value) {
+      (pair.value as YAMLMap).flow = true
+    }
   }
-  if (config.rules.length > 0) {
-    doc['rules'] = config.rules
-  }
-  doc['breaking'] = config.breaking
-  doc['tag-format'] = config.tagFormat
-  doc['floating-tags'] = config.floatingTags
-  doc['changelog'] = config.changelog
-  return stringify(doc, { lineWidth: 0 })
+  return doc.toString({ lineWidth: 0 })
 }
 
 function parseBranch(value: unknown, where: string): BranchSpec {

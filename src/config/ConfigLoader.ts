@@ -24,7 +24,12 @@ export type RepositoryConfig = Config & { repositoryUrl: string }
  */
 export async function loadConfig(cwd: string, inputs: ConfigInputs, originUrl: string): Promise<RepositoryConfig> {
   const legacy = await loadLegacyConfig(cwd, inputs.legacy, originUrl)
-  const layers: [ConfigLayer, string][] = [[legacy.layer, 'release_branches and release_plugins']]
+  if (legacy.sources.length > 0) {
+    console.warn(`Deprecated: ${legacy.sources.join(', ')} (semantic-release format) will not be read by the next major`
+      + ` version of release-gen. The same configuration as ${CONFIG_FILE} (merged over the built-in defaults):\n`
+      + toYaml(legacy.layer))
+  }
+  const layers: [ConfigLayer, string][] = [[legacy.layer, legacy.sources.join(', ')]]
   if (inputs.config) {
     layers.push([parseConfig(inputs.config, CONFIG_INPUT), CONFIG_INPUT])
   }

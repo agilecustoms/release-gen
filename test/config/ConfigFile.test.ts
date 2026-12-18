@@ -121,7 +121,7 @@ changelog:
   })
 
   describe('toYaml', () => {
-    it('should print the config as .release.yml, rules only if any', () => {
+    it('should print the config as .release.yml, a type on one line, rules only if any', () => {
       const yaml = toYaml({ ...DEFAULT_CONFIG, types: { feat: { release: 'minor', section: 'Features' } }, changelog: false })
 
       expect(yaml).toBe(`branches:
@@ -130,15 +130,36 @@ changelog:
   - name: next
     prerelease: beta
 types:
-  feat:
-    release: minor
-    section: Features
+  feat: { release: minor, section: Features }
 breaking: major
 tag-format: v\${version}
 floating-tags: true
 changelog: false
 `)
       expect(toYaml({ ...DEFAULT_CONFIG, rules: [{ scope: 'ui', release: 'patch' }] })).toContain('rules:\n  - scope: ui\n    release: patch\nbreaking')
+    })
+
+    it('should print a layer: only the keys it sets, false types and sections as they are', () => {
+      const yaml = toYaml({
+        branches: ['main'],
+        types: { feat: { release: 'minor', section: false }, docs: false, deps: { release: 'patch', section: 'Dependencies' } },
+        changelog: { title: '# History' }
+      })
+
+      expect(yaml).toBe(`branches:
+  - main
+types:
+  feat: { release: minor, section: false }
+  docs: false
+  deps: { release: patch, section: Dependencies }
+changelog:
+  title: "# History"
+`)
+      expect(parseConfig(yaml, 'x')).toEqual({
+        branches: ['main'],
+        types: { feat: { release: 'minor', section: false }, docs: false, deps: { release: 'patch', section: 'Dependencies' } },
+        changelog: { title: '# History' }
+      })
     })
   })
 })

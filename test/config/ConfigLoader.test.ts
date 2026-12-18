@@ -11,11 +11,14 @@ const NO_INPUTS: ConfigInputs = { legacy: {} }
 describe('ConfigLoader', () => {
   let dir: string
   let log: string[]
+  let warnings: string[]
 
   beforeEach(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'release-config-'))
     log = []
+    warnings = []
     vi.spyOn(console, 'log').mockImplementation((msg: string) => log.push(msg))
+    vi.spyOn(console, 'warn').mockImplementation((msg: string) => warnings.push(msg))
   })
 
   afterEach(() => {
@@ -31,7 +34,34 @@ describe('ConfigLoader', () => {
 
     expect(config).toEqual({ ...DEFAULT_CONFIG, repositoryUrl: ORIGIN })
     expect(log[0]).toMatch(/^Release configuration \(.release.yml, inputs and defaults merged\):\nbranches:\n/)
+    expect(log[0]).toContain('\n  feat: { release: minor, section: Features }\n')
     expect(log[0]).toContain('\ntag-format: v${version}\n')
+    expect(warnings).toEqual([])
+  })
+
+  it('should warn about the old format and print it as .release.yml', async () => {
+    write('.releaserc.json', JSON.stringify({
+      tagFormat: '${version}',
+      plugins: [['@semantic-release/release-notes-generator', { presetConfig: { types: [{ type: 'feat', section: 'New' }, { type: 'docs', hidden: true }] } }]]
+    }))
+
+    await loadConfig(dir, { legacy: { branches: ['master'] }, config: 'breaking: minor' }, ORIGIN)
+
+    expect(warnings).toHaveLength(1)
+    expect(warnings[0]).toMatch(/^Deprecated: .releaserc.json, release_branches input \(semantic-release format\) will not be read/)
+    expect(warnings[0]).toContain(`(merged over the built-in defaults):
+branches:
+  - master
+types:
+  feat: { release: minor, section: New }
+  docs: { release: false, section: false }
+  fix: { release: patch, section: false }
+  perf: { release: patch, section: false }
+  revert: { release: patch, section: false }
+  build: false
+`)
+    expect(warnings[0]).toContain('\n  style: false\ntag-format: ${version}\n')
+    expect(warnings[0]).not.toContain('breaking') // the config input is not part of the old format
   })
 
   it('should layer: old format, config input, .release.yml, inputs', async () => {
