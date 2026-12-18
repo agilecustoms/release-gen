@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises'
 import semver from 'semver'
+import { DEFAULT_CONFIG } from '../config/Config.js'
 import { type BranchObject, type ReleaseDetails, ReleaseError, type ReleaseOptions, type ReleaseResult } from '../model.js'
 import type { ReleaseCalculator } from '../release/ReleaseCalculator.js'
 import type { ChangelogGenerator } from './ChangelogGenerator.js'
@@ -8,7 +9,6 @@ import type { GitClient } from './GitClient.js'
 const MAINTENANCE_BRANCH = /\d+\.x\.x/
 const MINOR_MAINTENANCE_BRANCH = /\d+\.\d+\.x/
 const VERSION_BUMP_OPTIONS = ['default-minor', 'default-patch']
-const DEFAULT_TAG_FORMAT = 'v${version}' // same as semantic-release default
 
 export class ReleaseProcessor {
   constructor(
@@ -162,7 +162,7 @@ export class ReleaseProcessor {
 
     // tolerate 'v' prefix in explicit version (v1.2.3 -> 1.2.3): version is bare, tag format adds 'v' to git tags
     const version = options.version!.replace(/^v(?=\d)/, '')
-    const tagFormat = options.tagFormat || DEFAULT_TAG_FORMAT
+    const tagFormat = options.tagFormat || DEFAULT_CONFIG.tagFormat
     const toGitTag = (v: string): string => tagFormat.replace('${version}', v)
     const tags = [version]
     // a prerelease (1.2.3-beta.1) has no floating versions, same as on a prerelease branch: only the channel moves

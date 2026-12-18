@@ -1,5 +1,6 @@
+import type { CommitTypeSpec } from '../config/Config.js'
 import type { ParsedCommit, Reference } from './CommitParser.js'
-import type { CommitType } from './ReleaseConfig.js'
+import { commitType } from './ReleaseAnalyzer.js'
 import type { RepositoryLocation } from './RepositoryUrl.js'
 
 export type NotesContext = {
@@ -32,7 +33,9 @@ const USER = /`[^`]*`|\B@([a-z0-9](?:-?[a-z0-9/]){0,38})/g
  * Release notes in Markdown, the same text as the conventionalcommits preset of conventional-changelog produces:
  * header with a compare link, breaking changes, then a section per commit type in the order of `types`
  */
-export function generateNotes(commits: ParsedCommit[], context: NotesContext, types: CommitType[]): string {
+export function generateNotes(
+  commits: ParsedCommit[], context: NotesContext, types: Record<string, CommitTypeSpec>
+): string {
   const linkCompare = context.linkCompare ?? Boolean(context.previousTag)
   const linkReferences = context.linkReferences ?? Boolean(context.location.repository)
   const date = context.date ?? new Date().toISOString().slice(0, 10)
@@ -55,21 +58,24 @@ export function generateNotes(commits: ParsedCommit[], context: NotesContext, ty
   return notes.trim() + '\n'
 }
 
-/** Commit as shown in notes, undefined if hidden: not conventional or of a hidden type, and not breaking */
+/**
+ * Commit as shown in notes, undefined if hidden: not conventional or of a type w/o section, and not breaking.
+ * A shown commit of a type w/o section goes under the type name
+ */
 function toNotesCommit(
-  commit: ParsedCommit, types: CommitType[], location: RepositoryLocation
+  commit: ParsedCommit, types: Record<string, CommitTypeSpec>, location: RepositoryLocation
 ): NotesCommit | undefined {
-  const typeKey = (commit.revert ? 'revert' : commit.type ?? '').toLowerCase()
-  const entry = types.find(type => type.type === typeKey)
+  const type = commitType(commit)
+  const section = types[type ?? '']?.section
   const releaseAs = RELEASE_AS.test(commit.footer ?? '') || RELEASE_AS.test(commit.body ?? '')
   const shown = commit.notes.length > 0 || releaseAs
-  if (!shown && (entry === undefined || entry.hidden)) {
+  if (!shown && section === undefined) {
     return undefined
   }
   const linkedIssues: string[] = []
   const subject = commit.subject === null ? commit.header : linkSubject(commit.subject, location, linkedIssues)
   return {
-    section: entry ? entry.section ?? '' : commit.type ?? '',
+    section: section ?? type ?? '',
     scope: commit.scope === '*' ? '' : commit.scope ?? '',
     subject,
     shortHash: commit.hash.slice(0, SHORT_HASH_LENGTH),
@@ -95,14 +101,14 @@ function linkSubject(subject: string, location: RepositoryLocation, linkedIssues
 }
 
 /** Commits by section, sorted within a section by scope and subject, sections in the order of `types` */
-function groupBySection(commits: NotesCommit[], types: CommitType[]): [string, NotesCommit[]][] {
+function groupBySection(commits: NotesCommit[], types: Record<string, CommitTypeSpec>): [string, NotesCommit[]][] {
   const groups = new Map<string, NotesCommit[]>()
   for (const commit of commits) {
     const group = groups.get(commit.section) ?? []
     group.push(commit)
     groups.set(commit.section, group)
   }
-  const order = types.map(type => type.section).filter(section => section !== undefined)
+  const order = Object.values(types).map(type => type.section).filter(section => section !== undefined)
   groups.forEach(group => group.sort((a, b) => (a.scope + a.subject).localeCompare(b.scope + b.subject)))
   return [...groups.entries()].sort(([a], [b]) => order.indexOf(a) - order.indexOf(b))
 }

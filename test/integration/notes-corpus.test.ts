@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, afterEach, expect, describe, it } from 'vitest'
-import { TestHelper } from './TestHelper.js'
+import { SEMANTIC_RELEASE_PLUGINS, TestHelper } from './TestHelper.js'
 
 const helper = new TestHelper('notes-corpus')
 
@@ -59,10 +59,12 @@ describe('notes-corpus', () => {
     }
   }
 
-  it('default-config', async () => {
+  // a breaking commit of a hidden type is the one known difference: semantic-release shows it under the section
+  // of the hidden type (Miscellaneous Chores), release-gen under the type name (chore)
+  it('semantic-release-defaults', async () => {
     await commitCorpus()
 
-    const release = await runReleaseGen()
+    const release = await runReleaseGen({ releasePlugins: SEMANTIC_RELEASE_PLUGINS })
 
     expect(release.version).toBe('1.0.0')
     expect(TestHelper.normalizeNotes(release.notes)).toBe(`## [1.0.0]({repo}/compare/v0.5.0...v1.0.0) ({date})
@@ -76,6 +78,10 @@ more note
 * **api:** v1 endpoints removed
 second line of note
 * drop legacy
+
+### chore
+
+* bump ([{hash}]({repo}/commit/{hash}))
 
 ### Features
 
@@ -114,10 +120,6 @@ second line of note
 
 * "feat(api): add endpoint" ([{hash}]({repo}/commit/{hash}))
 * Revert "feat: old thing" ([{hash}]({repo}/commit/{hash}))
-
-### Miscellaneous Chores
-
-* bump ([{hash}]({repo}/commit/{hash}))
 `)
   })
 

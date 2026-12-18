@@ -4,9 +4,15 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { expect, inject, type TestContext } from 'vitest'
 import type { BranchSpec, NextRelease, ReleaseDetails } from '../../src/model.js'
+import { SEMANTIC_RELEASE_TYPES } from '../../src/release/ReleaseConfig.js'
 import { exec } from '../../src/utils.js'
 
 export const TIMEOUT = 120_000 // 2 min
+
+/** The defaults of semantic-release as release_plugins: tests pinned to its exact output pass them */
+export const SEMANTIC_RELEASE_PLUGINS = [
+  ['@semantic-release/release-notes-generator', { presetConfig: { types: SEMANTIC_RELEASE_TYPES } }]
+]
 let counter = 0
 
 export type TestOptions = {

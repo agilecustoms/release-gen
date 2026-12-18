@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { type CommitTypeSpec, DEFAULT_TYPES } from '../../src/config/Config.js'
 import { CommitParser, type ParsedCommit } from '../../src/release/CommitParser.js'
 import { generateNotes, type NotesContext } from '../../src/release/NotesGenerator.js'
-import { DEFAULT_COMMIT_TYPES } from '../../src/release/ReleaseConfig.js'
 import { getReferenceActions, parseRepositoryUrl } from '../../src/release/RepositoryUrl.js'
 
 const parser = new CommitParser(getReferenceActions('github.com'))
@@ -22,11 +22,11 @@ const CONTEXT: NotesContext = {
 }
 
 describe('NotesGenerator', () => {
-  function notes(commits: ParsedCommit[], context: Partial<NotesContext> = {}, types = DEFAULT_COMMIT_TYPES): string {
+  function notes(commits: ParsedCommit[], context: Partial<NotesContext> = {}, types = DEFAULT_TYPES): string {
     return generateNotes(commits, { ...CONTEXT, ...context }, types)
   }
 
-  it('should render sections in preset order with breaking changes first', () => {
+  it('should render sections in the order of the types with breaking changes first', () => {
     counter = 0
     const commits = [
       commit('feat(api)!: drop v1\n\nBREAKING CHANGE: v1 endpoints removed'),
@@ -52,9 +52,17 @@ describe('NotesGenerator', () => {
 
 * null pointer ([5555555](${REPO}/commit/${'5'.repeat(40)})), closes [#12](${REPO}/issues/12)
 
-### Performance Improvements
+### Performance
 
 * faster parsing ([4444444](${REPO}/commit/${'4'.repeat(40)}))
+
+### Documentation
+
+* readme ([3333333](${REPO}/commit/${'3'.repeat(40)}))
+
+### Miscellaneous
+
+* cleanup ([2222222](${REPO}/commit/${'2'.repeat(40)}))
 `)
   })
 
@@ -82,15 +90,21 @@ describe('NotesGenerator', () => {
     expect(text).not.toContain('closes')
   })
 
-  it('should show a hidden type and a non-conventional commit when they are breaking', () => {
-    const text = notes([commit('docs: x\n\nBREAKING CHANGE: y'), commit('plain message\n\nBREAKING CHANGE: z')])
+  it('should show a type w/o section (under the type name) and a non-conventional commit when breaking', () => {
+    const types = { ...DEFAULT_TYPES, docs: { release: 'patch' as const } }
+    const text = notes([commit('docs: x\n\nBREAKING CHANGE: y'), commit('plain message\n\nBREAKING CHANGE: z')], {}, types)
 
-    expect(text).toContain('### ⚠ BREAKING CHANGES\n\n* y\n* z\n\n* plain message (')
-    expect(text).toContain('\n### Documentation\n\n* x (')
+    expect(text).toContain('### ⚠ BREAKING CHANGES\n\n* y\n* z\n\n')
+    expect(text).toContain('\n### docs\n\n* x (')
+    expect(text).toContain('\n* plain message (')
   })
 
   it('should use custom sections', () => {
-    const types = [{ type: 'fix', section: 'Bug Fixes' }, { type: 'misc', section: 'Miscellaneous' }, { type: 'feat', section: 'Features' }]
+    const types: Record<string, CommitTypeSpec> = {
+      fix: { release: 'patch', section: 'Bug Fixes' },
+      misc: { release: 'patch', section: 'Miscellaneous' },
+      feat: { release: 'minor', section: 'Features' }
+    }
     const text = notes([commit('feat: a'), commit('misc: b'), commit('fix: c'), commit('docs: d')], {}, types)
 
     expect(text.split('\n').filter(line => line.startsWith('###'))).toEqual(['### Bug Fixes', '### Miscellaneous', '### Features'])

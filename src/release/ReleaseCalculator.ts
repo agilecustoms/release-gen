@@ -58,9 +58,9 @@ export class ReleaseCalculator {
     const parsed = filterReverted(commits.filter(commit => commit.message !== '').map(commit => parser.parse(commit)))
     let type: ReleaseType | null = null
     for (const commit of parsed) {
-      const commitType = analyzeCommit(commit, config.releaseRules)
-      console.log(`Analyzing commit: ${commit.message}\n${commitType ? `The release type for the commit is ${commitType}` : 'The commit should not trigger a release'}`)
-      type = higherReleaseType(type, commitType)
+      const commitRelease = analyzeCommit(commit, config)
+      console.log(`Analyzing commit: ${commit.message}\n${commitRelease ? `The release type for the commit is ${commitRelease}` : 'The commit should not trigger a release'}`)
+      type = higherReleaseType(type, commitRelease)
     }
     console.log(`Analysis of ${commits.length} commits complete: ${type || 'no'} release`)
     if (!type) {
@@ -73,14 +73,8 @@ export class ReleaseCalculator {
     }
     const gitTag = makeTag(config.tagFormat, version)
     console.log(`The next release version is ${version}`)
-    const notes = generateNotes(parsed, {
-      version,
-      previousTag: lastRelease?.gitTag,
-      currentTag: gitTag,
-      location,
-      linkCompare: config.linkCompare,
-      linkReferences: config.linkReferences
-    }, config.commitTypes)
+    const context = { version, previousTag: lastRelease?.gitTag, currentTag: gitTag, location }
+    const notes = generateNotes(parsed, context, config.types)
     return { version, gitTag, notes, channel: branch.channel ?? null, branch: branchSpec }
   }
 

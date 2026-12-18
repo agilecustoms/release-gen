@@ -2,7 +2,8 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { DEFAULT_BRANCHES, DEFAULT_COMMIT_TYPES, loadReleaseConfig, parsePlugins } from '../../src/release/ReleaseConfig.js'
+import { DEFAULT_CONFIG } from '../../src/config/Config.js'
+import { convertTypes, loadReleaseConfig, parsePlugins, SEMANTIC_RELEASE_TYPES } from '../../src/release/ReleaseConfig.js'
 
 describe('ReleaseConfig', () => {
   describe('parsePlugins', () => {
@@ -33,6 +34,63 @@ describe('ReleaseConfig', () => {
     })
   })
 
+  describe('convertTypes', () => {
+    it('should give the semantic-release defaults to the preset types, a hidden type has no section', () => {
+      const { types, rules } = convertTypes([], SEMANTIC_RELEASE_TYPES)
+
+      expect(types).toMatchObject({
+        feat: { release: 'minor', section: 'Features' },
+        fix: { release: 'patch', section: 'Bug Fixes' },
+        perf: { release: 'patch', section: 'Performance Improvements' },
+        revert: { release: 'patch', section: 'Reverts' },
+        docs: { release: false },
+        chore: { release: false }
+      })
+      expect(types['docs']).not.toHaveProperty('section')
+      expect(rules).toEqual([])
+    })
+
+    it('should keep the default releases of types missing in a custom list, w/o section', () => {
+      const { types } = convertTypes([], [{ type: 'misc', section: 'Misc' }])
+
+      expect(types).toEqual({
+        misc: { release: false, section: 'Misc' },
+        feat: { release: 'minor' },
+        fix: { release: 'patch' },
+        perf: { release: 'patch' },
+        revert: { release: 'patch' }
+      })
+    })
+
+    it('should apply release rules by type, null as false', () => {
+      const { types } = convertTypes([
+        { type: 'docs', release: 'patch' },
+        { type: 'perf', release: false },
+        { type: 'feat', release: null }
+      ], SEMANTIC_RELEASE_TYPES)
+
+      expect(types).toMatchObject({ docs: { release: 'patch' }, perf: { release: false, section: 'Performance Improvements' }, feat: { release: false } })
+    })
+
+    it('should turn release rules by scope into rules', () => {
+      const { rules } = convertTypes([
+        { type: 'style', scope: 'css', release: 'patch' },
+        { scope: 'no-release', release: false }
+      ], SEMANTIC_RELEASE_TYPES)
+
+      expect(rules).toEqual([{ type: 'style', scope: 'css', release: 'patch' }, { scope: 'no-release', release: false }])
+    })
+
+    it.each([
+      [{ subject: '*security*', release: 'major' }],
+      [{ breaking: true, release: 'major' }],
+      [{ type: 'fix', scope: 'core*', release: 'minor' }],
+      [{ release: 'patch' }],
+    ])('should reject the release rule %j', (rule) => {
+      expect(() => convertTypes([rule as never], SEMANTIC_RELEASE_TYPES)).toThrow(`Release rule ${JSON.stringify(rule)} is not supported`)
+    })
+  })
+
   describe('loadReleaseConfig', () => {
     let dir: string
 
@@ -44,17 +102,12 @@ describe('ReleaseConfig', () => {
       fs.rmSync(dir, { recursive: true, force: true })
     })
 
-    it('should use defaults and the origin URL w/o a config file', async () => {
+    it('should use the built-in defaults and the origin URL w/o a config file', async () => {
       const config = await loadReleaseConfig(dir, {}, 'https://github.com/my-company/my-repo.git')
 
       expect(config).toEqual({
-        branches: DEFAULT_BRANCHES,
-        tagFormat: 'v${version}',
-        repositoryUrl: 'https://github.com/my-company/my-repo.git',
-        releaseRules: undefined,
-        commitTypes: DEFAULT_COMMIT_TYPES,
-        linkCompare: undefined,
-        linkReferences: undefined
+        ...DEFAULT_CONFIG,
+        repositoryUrl: 'https://github.com/my-company/my-repo.git'
       })
     })
 
@@ -63,14 +116,23 @@ describe('ReleaseConfig', () => {
         branches: 'main',
         tagFormat: '${version}',
         repositoryUrl: 'https://github.com/my-company/my-repo',
-        plugins: [['@semantic-release/release-notes-generator', { presetConfig: { types: [{ type: 'misc', section: 'Misc' }] }, linkCompare: false }]]
+        plugins: [['@semantic-release/release-notes-generator', { presetConfig: { types: [{ type: 'misc', section: 'Misc' }] } }]]
       }))
 
       const fromFile = await loadReleaseConfig(dir, {}, '')
       const overridden = await loadReleaseConfig(dir, { branches: ['next'], tagFormat: 'r${version}', plugins: [] }, '')
 
-      expect(fromFile).toMatchObject({ branches: ['main'], tagFormat: '${version}', commitTypes: [{ type: 'misc', section: 'Misc' }], linkCompare: false })
-      expect(overridden).toMatchObject({ branches: ['next'], tagFormat: 'r${version}', commitTypes: DEFAULT_COMMIT_TYPES })
+      expect(fromFile).toMatchObject({ branches: ['main'], tagFormat: '${version}', types: { misc: { release: false, section: 'Misc' }, feat: { release: 'minor' } } })
+      expect(fromFile.types).not.toHaveProperty('docs')
+      expect(overridden).toMatchObject({ branches: ['next'], tagFormat: 'r${version}', types: DEFAULT_CONFIG.types })
+    })
+
+    it('should take the built-in types when the plugins have no options', async () => {
+      fs.writeFileSync(path.join(dir, '.releaserc.json'), JSON.stringify({
+        plugins: ['@semantic-release/commit-analyzer', '@semantic-release/release-notes-generator']
+      }))
+
+      expect((await loadReleaseConfig(dir, {}, 'origin')).types).toBe(DEFAULT_CONFIG.types)
     })
 
     it('should take the repository URL from package.json before the origin', async () => {

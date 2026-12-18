@@ -1,19 +1,10 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import micromatch from 'micromatch'
+import { type CommitTypeSpec, type Config, DEFAULT_CONFIG, type Rule } from '../config/Config.js'
 import { type BranchSpec, type PluginSpec, ReleaseError, type ReleaseType } from '../model.js'
 
 const CONFIG_FILE = '.releaserc.json'
-
-export const DEFAULT_BRANCHES: BranchSpec[] = [
-  '+([0-9])?(.{+([0-9]),x}).x',
-  'master',
-  'main',
-  'next',
-  'next-major',
-  { name: 'beta', prerelease: true },
-  { name: 'alpha', prerelease: true },
-]
-export const DEFAULT_TAG_FORMAT = 'v${version}'
 
 /** Section of release notes for a commit type, conventionalcommits preset `types` */
 export type CommitType = {
@@ -25,12 +16,11 @@ export type CommitType = {
 /** Rule mapping a commit to a release type, @semantic-release/commit-analyzer `releaseRules` */
 export type ReleaseRule = {
   release: ReleaseType | false | null
-  breaking?: boolean
-  revert?: boolean
   [field: string]: unknown
 }
 
-export const DEFAULT_COMMIT_TYPES: CommitType[] = [
+/** Default `types` of the conventionalcommits preset: the notes semantic-release renders w/o configuration */
+export const SEMANTIC_RELEASE_TYPES: CommitType[] = [
   { type: 'feat', section: 'Features' },
   { type: 'feature', section: 'Features' },
   { type: 'fix', section: 'Bug Fixes' },
@@ -45,15 +35,11 @@ export const DEFAULT_COMMIT_TYPES: CommitType[] = [
   { type: 'ci', section: 'Continuous Integration', hidden: true },
 ]
 
-export type ReleaseConfig = {
-  branches: BranchSpec[]
-  tagFormat: string
-  repositoryUrl: string
-  releaseRules?: ReleaseRule[]
-  commitTypes: CommitType[]
-  linkCompare?: boolean
-  linkReferences?: boolean
-}
+/** Default rules of @semantic-release/commit-analyzer by type (breaking changes are `breaking` of the config) */
+const SEMANTIC_RELEASE_RULES: Record<string, ReleaseType> = { feat: 'minor', fix: 'patch', perf: 'patch', revert: 'patch' }
+
+/** Config of the released repository with the repository URL, which is not a configuration key */
+export type RepositoryConfig = Config & { repositoryUrl: string }
 
 /** Overrides of the config file, from the action inputs */
 export type ConfigOverrides = {
@@ -69,13 +55,13 @@ const NOTES_GENERATOR = '@semantic-release/release-notes-generator'
 // part of the default plugins of semantic-release, so a config may list them: dropped silently
 const IGNORED_PLUGINS = ['@semantic-release/npm', '@semantic-release/github']
 
-/** Config of the released repository: `.releaserc.json` (if any) under action inputs, with defaults */
+/** Config in the semantic-release format: `.releaserc.json` (if any) under action inputs, with defaults */
 export async function loadReleaseConfig(
   cwd: string, overrides: ConfigOverrides, originUrl: string
-): Promise<ReleaseConfig> {
+): Promise<RepositoryConfig> {
   const file = await readJson(path.join(cwd, CONFIG_FILE)) ?? {}
-  const branches = overrides.branches ?? toArray(file['branches'] as BranchSpec[] | BranchSpec | undefined) ?? DEFAULT_BRANCHES
-  const tagFormat = overrides.tagFormat || (file['tagFormat'] as string | undefined) || DEFAULT_TAG_FORMAT
+  const branches = overrides.branches ?? toArray(file['branches'] as BranchSpec[] | BranchSpec | undefined) ?? DEFAULT_CONFIG.branches
+  const tagFormat = overrides.tagFormat || (file['tagFormat'] as string | undefined) || DEFAULT_CONFIG.tagFormat
   const plugins = overrides.plugins ?? (file['plugins'] as PluginSpec[] | undefined) ?? []
   const { analyzer, notesGenerator } = parsePlugins(plugins)
   const repositoryUrl = (file['repositoryUrl'] as string | undefined) || await readPackageRepositoryUrl(cwd) || originUrl
@@ -83,16 +69,13 @@ export async function loadReleaseConfig(
     throw new ReleaseError('Repository URL not found: no "repositoryUrl" in .releaserc.json, "repository" in package.json or git remote "origin"')
   }
 
-  const presetConfig = notesGenerator['presetConfig'] as { types?: CommitType[] } | undefined
-  return {
-    branches,
-    tagFormat,
-    repositoryUrl,
-    releaseRules: analyzer['releaseRules'] as ReleaseRule[] | undefined,
-    commitTypes: presetConfig?.types ?? DEFAULT_COMMIT_TYPES,
-    linkCompare: notesGenerator['linkCompare'] as boolean | undefined,
-    linkReferences: notesGenerator['linkReferences'] as boolean | undefined
-  }
+  const releaseRules = analyzer['releaseRules'] as ReleaseRule[] | undefined
+  const commitTypes = (notesGenerator['presetConfig'] as { types?: CommitType[] } | undefined)?.types
+  // no plugin options: the built-in types, not those of semantic-release
+  const converted = releaseRules || commitTypes
+    ? convertTypes(releaseRules ?? [], commitTypes ?? SEMANTIC_RELEASE_TYPES)
+    : { types: DEFAULT_CONFIG.types, rules: DEFAULT_CONFIG.rules }
+  return { ...converted, branches, tagFormat, repositoryUrl, breaking: DEFAULT_CONFIG.breaking }
 }
 
 /** Options of the two plugins release-gen implements; other plugins are skipped */
@@ -113,6 +96,45 @@ export function parsePlugins(plugins: PluginSpec[]): { analyzer: PluginOptions, 
     options[name] = pluginOptions
   }
   return { analyzer: options[ANALYZER]!, notesGenerator: options[NOTES_GENERATOR]! }
+}
+
+/**
+ * `types` and `rules` with the effect semantic-release gave to `releaseRules` and preset `types`:
+ * a type is released as its rule says, else as the default rules do; it is shown unless hidden.
+ * Rules by scope become `rules`, a rule by any other field is not supported
+ */
+export function convertTypes(releaseRules: ReleaseRule[], commitTypes: CommitType[]): Pick<Config, 'types' | 'rules'> {
+  const types: Record<string, CommitTypeSpec> = {}
+  for (const { type, section, hidden } of commitTypes) {
+    types[type] = { release: SEMANTIC_RELEASE_RULES[type] ?? false }
+    if (section !== undefined && !hidden) {
+      types[type].section = section
+    }
+  }
+  for (const [type, release] of Object.entries(SEMANTIC_RELEASE_RULES)) {
+    types[type] ??= { release }
+  }
+  const rules: Rule[] = []
+  for (const releaseRule of releaseRules) {
+    const { release, type, scope, ...other } = releaseRule
+    const unsupported = Object.keys(other).length > 0
+      || (type !== undefined && typeof type !== 'string')
+      || (scope !== undefined && (typeof scope !== 'string' || micromatch.scan(scope).isGlob))
+      || (type === undefined && scope === undefined)
+    if (unsupported) {
+      throw new ReleaseError(`Release rule ${JSON.stringify(releaseRule)} is not supported: only "type" and an exact "scope", see "rules" in .release.yml`)
+    }
+    if (scope !== undefined) {
+      const rule: Rule = { scope: scope as string, release: release || false }
+      if (type !== undefined) {
+        rule.type = type as string
+      }
+      rules.push(rule)
+    } else {
+      types[type as string] = { ...types[type as string], release: release || false }
+    }
+  }
+  return { types, rules }
 }
 
 async function readPackageRepositoryUrl(cwd: string): Promise<string | undefined> {

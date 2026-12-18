@@ -45,7 +45,7 @@ describe('ReleaseCalculator', () => {
   })
 
   it('should return false when no commit calls for a release', async () => {
-    git.getCommits.mockResolvedValue([commit('chore: x'), commit('')])
+    git.getCommits.mockResolvedValue([commit('foo: x'), commit('')])
 
     expect(await calculator.run(OPTIONS, 'main')).toBe(false)
   })

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { type CommitTypeSpec, DEFAULT_CONFIG, type Rule } from '../../src/config/Config.js'
+import type { ReleaseType } from '../../src/model.js'
 import { CommitParser, type ParsedCommit } from '../../src/release/CommitParser.js'
-import { analyzeCommit, filterReverted, higherReleaseType } from '../../src/release/ReleaseAnalyzer.js'
+import { type AnalyzerConfig, analyzeCommit, filterReverted, higherReleaseType } from '../../src/release/ReleaseAnalyzer.js'
 
 const parser = new CommitParser(['closes'])
 
@@ -8,48 +10,58 @@ function commit(message: string, hash = 'abcdef1234567890abcdef1234567890abcdef1
   return parser.parse({ hash, committerDate: '2026-12-16T10:00:00Z', message })
 }
 
+function config(types: Record<string, CommitTypeSpec> = {}, rules: Rule[] = [], breaking: ReleaseType = 'major'): AnalyzerConfig {
+  return { types: { ...DEFAULT_CONFIG.types, ...types }, rules, breaking }
+}
+
 describe('ReleaseAnalyzer', () => {
-  describe('analyzeCommit with default rules', () => {
+  describe('analyzeCommit with the built-in types', () => {
     it.each([
       ['feat: x', 'minor'],
       ['fix: x', 'patch'],
       ['perf: x', 'patch'],
+      ['docs: x', 'patch'],
+      ['chore: x', 'patch'],
+      ['FIX: x', 'patch'],
       ['feat!: x', 'major'],
       ['fix: x\n\nBREAKING CHANGE: y', 'major'],
       ['revert: feat: x\n\nThis reverts commit 1234567.', 'patch'],
-      ['docs: x', null],
-      ['chore: x', null],
+      ['Revert "feat: x"\n\nThis reverts commit 1234567.', 'patch'],
+      ['foo: x', null],
       ['not conventional', null],
     ])('%s -> %s', (message, expected) => {
-      expect(analyzeCommit(commit(message))).toBe(expected)
+      expect(analyzeCommit(commit(message), DEFAULT_CONFIG)).toBe(expected)
     })
   })
 
-  describe('analyzeCommit with custom rules', () => {
-    it('should disable a type with release false', () => {
-      expect(analyzeCommit(commit('perf: x'), [{ type: 'perf', release: false }])).toBeNull()
+  describe('analyzeCommit with custom types and rules', () => {
+    it('should give no release to a type with release false', () => {
+      expect(analyzeCommit(commit('perf: x'), config({ perf: { release: false } }))).toBeNull()
     })
 
-    it('should add a release for a type', () => {
-      expect(analyzeCommit(commit('docs: x'), [{ type: 'docs', release: 'patch' }])).toBe('patch')
+    it('should release a breaking change as breaking says, whatever the type', () => {
+      expect(analyzeCommit(commit('perf!: x'), config({ perf: { release: false } }, [], 'minor'))).toBe('minor')
+      expect(analyzeCommit(commit('plain\n\nBREAKING CHANGE: y'), config({}, [], 'patch'))).toBe('patch')
     })
 
-    it('should fall back to default rules when no custom rule matches', () => {
-      expect(analyzeCommit(commit('feat: x'), [{ type: 'docs', release: 'patch' }])).toBe('minor')
-    })
+    it('should take the release of a matching rule instead of the one of the type', () => {
+      const rules: Rule[] = [{ scope: 'deps', release: 'minor' }, { type: 'fix', scope: 'ui', release: false }]
 
-    it('should match scope and subject by glob', () => {
-      const rules = [{ type: 'fix', scope: 'core*', release: 'minor' as const }, { subject: '*security*', release: 'major' as const }]
-
-      expect(analyzeCommit(commit('fix(core-api): x'), rules)).toBe('minor')
-      expect(analyzeCommit(commit('fix(ui): security patch'), rules)).toBe('major')
-      expect(analyzeCommit(commit('fix(ui): x'), rules)).toBe('patch')
+      expect(analyzeCommit(commit('build(deps): x'), config({}, rules))).toBe('minor')
+      expect(analyzeCommit(commit('chore(deps): x'), config({}, rules))).toBe('minor')
+      expect(analyzeCommit(commit('build(other): x'), config({}, rules))).toBe('patch')
+      expect(analyzeCommit(commit('fix(ui): x'), config({}, rules))).toBeNull()
+      expect(analyzeCommit(commit('feat(ui): x'), config({}, rules))).toBe('minor')
     })
 
     it('should take the highest release of the matching rules', () => {
-      const rules = [{ type: 'fix', release: 'patch' as const }, { breaking: true, release: 'major' as const }]
+      const rules: Rule[] = [{ scope: 'deps', release: false }, { type: 'build', scope: 'deps', release: 'minor' }]
 
-      expect(analyzeCommit(commit('fix!: x'), rules)).toBe('major')
+      expect(analyzeCommit(commit('build(deps): x'), config({}, rules))).toBe('minor')
+    })
+
+    it('should match the scope exactly, not as a glob', () => {
+      expect(analyzeCommit(commit('fix(core-api): x'), config({}, [{ scope: 'core*', release: 'minor' }]))).toBe('patch')
     })
   })
 
