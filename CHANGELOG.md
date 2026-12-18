@@ -1,5 +1,17 @@
 # Changelog
 
+## [6.0.0-beta.10](https://github.com/agilecustoms/release-gen/compare/v6.0.0-beta.9...v6.0.0-beta.10) (2026-12-18)
+
+### Documentation
+
+* README and action.yml describe .release.yml, the config and dry_run inputs, the deprecated inputs ([f09e65d](https://github.com/agilecustoms/release-gen/commit/f09e65d78189797a2781d22673a81f5694c74fe6))
+
+### Features
+
+* deprecation warning prints the old configuration as .release.yml ([191721d](https://github.com/agilecustoms/release-gen/commit/191721d8324e34b54ec5b9ffcbaad9e3d68c86c5))
+* dry_run input and release.schema.json for .release.yml ([4d8c8ca](https://github.com/agilecustoms/release-gen/commit/4d8c8cac60c5986ccf289d3a283e671bda224c5a))
+
+
 ## [6.0.0-beta.9](https://github.com/agilecustoms/release-gen/compare/v6.0.0-beta.8...v6.0.0-beta.9) (2026-12-18)
 
 ### Features
