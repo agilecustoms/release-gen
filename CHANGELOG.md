@@ -1,5 +1,16 @@
 # Changelog
 
+## [6.0.0-beta.9](https://github.com/agilecustoms/release-gen/compare/v6.0.0-beta.8...v6.0.0-beta.9) (2026-12-18)
+
+### Features
+
+* .release.yml and the config input, merged over the old format and the built-in defaults ([0406a7d](https://github.com/agilecustoms/release-gen/commit/0406a7d3b5771a10affb33efe5744af3a657fe98))
+
+### Miscellaneous
+
+* built-in section of build is Build System, the conventional name ([02f1027](https://github.com/agilecustoms/release-gen/commit/02f102754cf93b2dcace1f3dd7ea561a2e3c1096))
+
+
 ## [6.0.0-beta.8](https://github.com/agilecustoms/release-gen/compare/v6.0.0-beta.7...v6.0.0-beta.8) (2026-12-18)
 
 ### ⚠ BREAKING CHANGES
