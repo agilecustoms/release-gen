@@ -17,7 +17,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version-file: .node-version
 
       - name: Cache
         uses: actions/cache@v6
@@ -41,13 +41,13 @@ jobs:
         run: make build
 
       - name: Upload artifacts
-        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/1.x.x'
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/next' || github.ref == 'refs/heads/1.x.x'
         uses: actions/upload-artifact@v7
         with:
           path: dist # take everything from dist/ folder
 
   Release:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/1.x.x'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/next' || github.ref == 'refs/heads/1.x.x'
     needs: Build
     runs-on: ubuntu-latest
     environment: release
@@ -63,7 +63,7 @@ jobs:
           path: dist
 
       - name: Release
-        uses: agilecustoms/release@main
+        uses: agilecustoms/release@beta
         with:
           app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
           app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}

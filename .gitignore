@@ -13,9 +13,7 @@ Thumbs.db
 # Dependencies
 node_modules/
 
-# Build output
-# dist/ is committed: GitHub Action runs dist/index.js
-dist/local.js
+# Build output: dist/index.js is committed (GitHub Action runs it), nothing else is generated
 
 # Test reports
 coverage/

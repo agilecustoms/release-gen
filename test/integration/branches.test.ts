@@ -1,5 +1,5 @@
-import type { BranchSpec } from 'semantic-release'
 import { beforeAll, beforeEach, afterEach, expect, describe, it } from 'vitest'
+import type { BranchSpec } from '../../src/model.js'
 import { type Release, TestHelper } from './TestHelper.js'
 
 const helper = new TestHelper('branches')
@@ -26,7 +26,7 @@ describe('branches', () => {
     expect(release.gitTags).toEqual(['v5.0.0', 'v5.0', 'v5', 'latest'])
   })
 
-  // no release_branches input and no .releaserc.json: semantic-release default branches
+  // no release_branches input and no .releaserc.json: the built-in default branches
   it('default-branches-main', async () => {
     const release: Release = await runBreaking('main', { releaseBranches: undefined })
 

@@ -5,8 +5,8 @@ Intended to be used only as part of GH action [agilecustoms/release](https://git
 
 ## Tech summary
 
-- Language: TypeScript compiled with tsc to `dist/`, committed in as part of release action.
-  Production dependencies (semantic-release) are installed at runtime with `npm ci`
+- Language: TypeScript, bundled with esbuild (dependencies included) into a single `dist/index.js`,
+  committed by CI in the release commit. Nothing is installed when the action runs
 - Runtime: GitHub Actions runner, Node.js 24
 - Artifact: git tag `v{version}` and floating tags `v{major}`, `v{major}.{minor}`, created by CI on push to `main`
 
@@ -20,31 +20,41 @@ Inputs are in snake_case (unlike most GitHub Actions in kebab-case), it is done 
 - name: Release generation
   id: release_gen
   if: inputs.dev-release != 'true'
-  uses: agilecustoms/release-gen@v5.0.3
+  uses: agilecustoms/release-gen@v6
   with:
     changelog_file: ${{ inputs.changelog-file }}
     changelog_title: ${{ inputs.changelog-title }}
+    config: ${{ inputs.config }}
+    dry_run: ${{ inputs.dry-run }}
     floating_tags: ${{ inputs.floating-tags }}
-    release_branches: ${{ inputs.release-branches }}
     release_channel: ${{ inputs.release-channel }}
-    release_plugins: ${{ inputs.release-plugins }}
     tag_format: ${{ inputs.tag-format }}
     version: ${{ inputs.version }}
     version_bump: ${{ inputs.version-bump }}
 ```
 
-| Input              | Required | Default                  | Description                                           |
-|--------------------|----------|--------------------------|-------------------------------------------------------|
-| `changelog_file`   | no       | `CHANGELOG.md`           | Changelog path, empty string disables the changelog   |
-| `changelog_title`  | no       |                          | Title of the changelog file (its first line)          |
-| `floating_tags`    | no       |                          | Release 1.2.4 also releases 1, 1.2 and latest         |
-| `notes_tmp_file`   | no       | `/tmp/release-gen-notes` | Temporary file for release notes                      |
-| `release_branches` | no       |                          | Release branches, override `.releaserc.json` branches |
-| `release_channel`  | no       |                          | Tag that moves on each release, used with `version`   |
-| `release_plugins`  | no       |                          | semantic-release plugins configuration                |
-| `tag_format`       | no       | `v${version}`            | Git tag format, applied only to output `git_tags`     |
-| `version`          | no       |                          | Explicit version instead of the one from commits      |
-| `version_bump`     | no       |                          | Bump version w/o conventional commits                 |
+The release configuration (branches, commit types, tag format, changelog) is `.release.yml` of the released repository
+and the `config` input, see [configuration](https://github.com/agilecustoms/release/blob/main/docs/configuration.md)
+of the *release* action: the schema, the built-in defaults and the precedence of the layers.
+[release.schema.json](release.schema.json) is the JSON Schema of `.release.yml`, for editors
+
+| Input              | Required | Default                  | Description                                                     |
+|--------------------|----------|--------------------------|-----------------------------------------------------------------|
+| `changelog_file`   | no       | (config)                 | Changelog path, `false` disables the changelog                  |
+| `changelog_title`  | no       | (config)                 | Title of the changelog file (its first line)                    |
+| `config`           | no       |                          | Release configuration as YAML, same schema as `.release.yml`    |
+| `dry_run`          | no       | `false`                  | Compute and print the release, write nothing                    |
+| `floating_tags`    | no       | (config)                 | Release 1.2.4 also releases 1, 1.2 and latest                   |
+| `notes_tmp_file`   | no       | `/tmp/release-gen-notes` | Temporary file for release notes                                |
+| `release_branches` | no       |                          | Deprecated: release branches, semantic-release format (JSON)    |
+| `release_channel`  | no       |                          | Tag that moves on each release, used with `version`             |
+| `release_plugins`  | no       |                          | Deprecated: semantic-release plugins (JSON), see below          |
+| `tag_format`       | no       | (config)                 | Git tag format, applied only to output `git_tags`               |
+| `version`          | no       |                          | Explicit version instead of the one from commits                |
+| `version_bump`     | no       |                          | Bump version w/o conventional commits                           |
+
+(config): an empty input is not set, the value comes from `.release.yml`, then `config`, then the built-in default.
+A set input wins over them all
 
 | Output           | Description                                                                                      |
 |------------------|--------------------------------------------------------------------------------------------------|
@@ -57,9 +67,28 @@ Inputs are in snake_case (unlike most GitHub Actions in kebab-case), it is done 
 
 ## How it works
 
-This action is a wrapper for [semantic-release](https://github.com/semantic-release/semantic-release).
-Motivation: `semantic-release`, when used as CLI, does not provide `next_version` and `notes` as clear outputs,
-just print them. The only way to get these values is to call `semantic-release` as Node.js module
+The action computes the next version, and the release notes the way
+[semantic-release](https://github.com/semantic-release/semantic-release) did in dry run,
+with its own code (`src/release/`), no semantic-release at runtime:
+
+1. `ConfigLoader` (`src/config/`) merges the configuration layers, lowest first: built-in defaults, the old format
+   (see below), the `config` input, `.release.yml`, the inputs with the same meaning as a key.
+   The effective configuration is printed as `.release.yml`
+2. `Branches` resolves release branches: branch names are globs matched against the branches of the remote
+   (`git ls-remote`), each gets a version range (maintenance `1.x.x`, release `main`/`next`, prerelease)
+3. `GitClient` fetches the release branches with tags and the `refs/notes/semantic-release*` notes
+   (channels of prerelease tags, the ref name is kept for compatibility), `Tags` picks the tags in `tag-format`
+4. `VersionCalculator` finds the last release on the branch and the next version
+5. `CommitParser` parses the commits since the last release as conventional commits,
+   `ReleaseAnalyzer` maps them to patch / minor / major (`types`, `rules`, `breaking`)
+6. `NotesGenerator` renders the release notes as the `conventionalcommits` preset did (sections of `types`)
+
+The old format is still read, with a warning that prints it as `.release.yml`: `.releaserc.json`
+(`branches`, `tagFormat`, `plugins`, `repositoryUrl`) and the inputs `release_branches`, `release_plugins`
+(`ReleaseConfig`). Of the plugins only `@semantic-release/commit-analyzer` (`releaseRules` by type, or by type
+and exact scope) and `@semantic-release/release-notes-generator` (`presetConfig.types`) are converted,
+`@semantic-release/npm` and `@semantic-release/github` are ignored, any other plugin prints a warning.
+The next major version drops the old format
 
 ## Development
 

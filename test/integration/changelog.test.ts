@@ -25,10 +25,26 @@ describe('changelog', () => {
     expect(changelog).toContain('### Bug Fixes')
   })
 
+  // the title comes from .release.yml: empty means none
   it('create-no-title', async () => {
-    const release: Release = await runFix('int-test050', { changelogFile: CHANGELOG })
+    await helper.checkout('int-test050')
+    await helper.commit('fix: test')
+    await writeFile('.release.yml', `changelog:\n  file: ${CHANGELOG}\n  title: ''\n`)
+
+    const release: Release = await helper.runReleaseGen({ changelogFile: null })
 
     expect(await readFile(CHANGELOG)).toBe(release.notes.trim())
+  })
+
+  // changelog.file of .release.yml with the default title
+  it('create-release-yml', async () => {
+    await helper.checkout('int-test050')
+    await helper.commit('fix: test')
+    await writeFile('.release.yml', 'changelog:\n  file: HISTORY.md\n')
+
+    const release: Release = await helper.runReleaseGen({ changelogFile: null })
+
+    expect(await readFile('HISTORY.md')).toBe(`# Changelog\n\n${release.notes.trim()}`)
   })
 
   it('update', async () => {

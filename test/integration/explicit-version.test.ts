@@ -68,6 +68,16 @@ describe('explicit-version', () => {
       expect(release.tags).toEqual(['1.2.4', '1.2', '1', 'next'])
     })
 
+    it('prerelease', async () => {
+      await checkout('main')
+
+      const release: Release = await runReleaseGen({ version: '2.0.0-beta.1', releaseChannel: 'beta' })
+
+      expect(release.channel).toBe('beta')
+      expect(release.gitTags).toEqual(['v2.0.0-beta.1', 'beta'])
+      expect(release.tags).toEqual(['2.0.0-beta.1', 'beta'])
+    })
+
     it('tag-format', async () => {
       await checkout('main')
 

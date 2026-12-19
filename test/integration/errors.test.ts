@@ -16,7 +16,7 @@ describe('errors', () => {
     const error = await TestHelper.expectError(async () => {
       await runFix(branch, { tagFormat: 'blah' })
     })
-    expect(error).toContain('Invalid tag format (tag-format input or tagFormat in .releaserc.json)')
+    expect(error).toContain('Invalid tag format (tag-format input or key of .release.yml)')
   })
 
   it('tag format has unsupported symbol', async () => {
@@ -25,7 +25,7 @@ describe('errors', () => {
     const error = await TestHelper.expectError(async () => {
       await runFix(branch, { tagFormat: 'v1:${version}' })
     })
-    expect(error).toContain('Invalid tag format (tag-format input or tagFormat in .releaserc.json)')
+    expect(error).toContain('Invalid tag format (tag-format input or key of .release.yml)')
   })
 
   it('incorrect json configuration', async () => {

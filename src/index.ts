@@ -1,41 +1,24 @@
-import fs from 'node:fs'
-import path from 'node:path'
 import * as process from 'node:process'
-import { fileURLToPath } from 'node:url'
+import * as core from '@actions/core'
 import { type ReleaseDetails, ReleaseError, type ReleaseOptions, VALID_VERSION_BUMPS, type VersionBump } from './model.js'
-import { exec as execAsync } from './utils.js'
-
-// /home/runner/work/_actions/agilecustoms/release-gen/main/dist
-const distDir = path.dirname(fileURLToPath(import.meta.url))
-const packageJsonDir = path.dirname(distDir)
-
-async function exec(command: string, error: string): Promise<string> {
-  const { stdout, stderr } = await execAsync(command, { cwd: packageJsonDir })
-  console.log(stdout)
-  if (stderr) {
-    console.error(error)
-    console.error(stderr)
-    process.exit(1)
-  }
-  return stdout
-}
+import { ReleaseCalculator } from './release/ReleaseCalculator.js'
+import { ChangelogGenerator } from './service/ChangelogGenerator.js'
+import { GitClient } from './service/GitClient.js'
+import { ReleaseProcessor } from './service/ReleaseProcessor.js'
 
 console.log('Node version: ' + process.version)
-// node_modules are not part of the action, so install them at runtime. Integration tests install them once upfront
-if (!fs.existsSync(path.join(packageJsonDir, 'node_modules'))) {
-  await exec(
-    'npm ci --omit=dev --loglevel=error --no-audit --no-fund --no-progress',
-    'Error during npm ci - packages installed dynamically at runtime'
-  )
-}
 
-const core = await import('@actions/core')
 function getInput(name: string): string {
   return core.getInput(name, { required: false })
 }
-const changelogFile: string = getInput('changelog_file')
-const changelogTitle: string = getInput('changelog_title')
-const floatingTags: boolean = getInput('floating_tags') !== 'false'
+// an empty input is not set: the value comes from .release.yml, the config input or the built-in default
+const changelogFileInput = getInput('changelog_file')
+const changelogFile: string | false | undefined = changelogFileInput === 'false' ? false : changelogFileInput || undefined
+const changelogTitle: string | undefined = getInput('changelog_title') || undefined
+const config: string = getInput('config')
+const dryRun: boolean = getInput('dry_run') === 'true'
+const floatingTagsInput = getInput('floating_tags')
+const floatingTags: boolean | undefined = floatingTagsInput === '' ? undefined : floatingTagsInput !== 'false'
 const notesTmpFile: string = getInput('notes_tmp_file')
 const releaseBranches: string = getInput('release_branches')
 const releaseChannel: string | false = getInput('release_channel') === 'false' ? false : getInput('release_channel')
@@ -55,7 +38,9 @@ const cwd = process.env.GITHUB_WORKSPACE!
 const options: ReleaseOptions = {
   changelogFile,
   changelogTitle,
+  config,
   cwd,
+  dryRun,
   floatingTags,
   notesTmpFile,
   releaseBranches,
@@ -66,15 +51,10 @@ const options: ReleaseOptions = {
   versionBump
 }
 
-const { SemanticReleaseAdapter } = await import('./service/SemanticReleaseAdapter.js')
-const { ChangelogGenerator } = await import('./service/ChangelogGenerator.js')
-const { ReleaseProcessor } = await import('./service/ReleaseProcessor.js')
-const { GitClient } = await import('./service/GitClient.js')
-
-const semanticReleaseAdapter = new SemanticReleaseAdapter()
+const gitClient = new GitClient(cwd)
+const releaseCalculator = new ReleaseCalculator(gitClient)
 const changelogGenerator = new ChangelogGenerator()
-const gitClient = new GitClient()
-const releaseProcessor = new ReleaseProcessor(semanticReleaseAdapter, changelogGenerator, gitClient)
+const releaseProcessor = new ReleaseProcessor(releaseCalculator, changelogGenerator, gitClient)
 
 let result: false | ReleaseDetails
 try {
