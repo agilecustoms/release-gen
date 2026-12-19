@@ -28,7 +28,7 @@ Inputs are in snake_case (unlike most GitHub Actions in kebab-case), it is done 
     version_bump: ${{ inputs.version-bump }}
 ```
 
-The release configuration (branches, commit types, tag format, changelog, GitHub release) is `.release.yml`
+The release configuration (branches, commit types, tag format, changelog, release steps) is `.release.yml`
 of the released repository
 and the `config` input, see [configuration](https://github.com/agilecustoms/release/blob/main/docs/configuration.md)
 of the *release* action: the schema, the built-in defaults and the precedence of the layers.

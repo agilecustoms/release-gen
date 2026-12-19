@@ -28,7 +28,9 @@ export type Config = {
   tagFormat: string
   floatingTags: boolean
   changelog: Changelog | false
-  releaseGh: boolean // read by agilecustoms/release from the config output, not by release-gen
+  // read by agilecustoms/release from the config output, not by release-gen
+  releaseGh: boolean
+  updateVersionInManifest: boolean
 }
 
 /** A type in a layer: the fields it sets. `section: false` removes the section of the layers below */
@@ -75,5 +77,6 @@ export const DEFAULT_CONFIG: Config = {
   tagFormat: 'v${version}',
   floatingTags: true,
   changelog: DEFAULT_CHANGELOG,
-  releaseGh: true
+  releaseGh: true,
+  updateVersionInManifest: true
 }

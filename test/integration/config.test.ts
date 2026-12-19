@@ -61,7 +61,7 @@ floating-tags: false
 
     const release: Release = await helper.runReleaseGen({ branches: ['main'], devRelease: true })
 
-    expect(JSON.parse(release.config)).toMatchObject({ 'branches': ['main'], 'release-gh': false })
+    expect(JSON.parse(release.config)).toMatchObject({ 'branches': ['main'], 'release-gh': false, 'update-version-in-manifest': true })
     expect(release.version).toBe('')
     expect(release.gitTags).toEqual([''])
     expect(release.notesTmpFile).toBe('')
@@ -74,6 +74,6 @@ floating-tags: false
     const error = await TestHelper.expectError(() => helper.runReleaseGen())
 
     expect(error).toBe('.release.yml: unknown key "tagFormat", the keys are: branches, types, rules, breaking, tag-format,'
-      + ' floating-tags, changelog, release-gh')
+      + ' floating-tags, changelog, release-gh, update-version-in-manifest')
   })
 })
