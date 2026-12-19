@@ -27,10 +27,11 @@ types:
 `
 let counter = 0
 
+// branches, changelog, floatingTags, tagFormat are keys of the config input, ahead of `config`
 export type TestOptions = {
-  // the `branches` key of the config input; not set: the checked-out branch; undefined: left to .release.yml / defaults
+  // not set: the checked-out branch; undefined: left to .release.yml / defaults
   branches?: ReadonlyArray<BranchSpec> | BranchSpec | undefined
-  // undefined: disabled, the built-in default would write CHANGELOG.md in every test; null: left to the config layers
+  // undefined: disabled, the default would write CHANGELOG.md in every test; null: left to .release.yml / defaults
   changelogFile?: string | false | null
   changelogTitle?: string
   config?: string // YAML in block style (branches, if any, go in front of it)
@@ -142,29 +143,31 @@ export class TestHelper {
       // This trick with 'GITHUB_REF' only works for non-PR builds, see node_modules/env-ci/services/github.js
       GITHUB_REF: branch,
     }
-    if (opts.changelogFile !== null) {
-      env['INPUT_CHANGELOG_FILE'] = opts.changelogFile || 'false'
-    }
-    if (opts.changelogTitle) {
-      env['INPUT_CHANGELOG_TITLE'] = opts.changelogTitle
-    }
     if (!('branches' in opts)) {
       opts.branches = [branch]
     }
-    // branches as a JSON line (valid YAML) over the config text, which is in block style
-    const branches = opts.branches === undefined ? '' : `branches: ${JSON.stringify([opts.branches].flat())}\n`
-    const config = branches + (opts.config ?? '')
+    // keys as JSON lines (valid YAML) over the config text, which is in block style
+    const keys: string[] = []
+    if (opts.branches !== undefined) {
+      keys.push(`branches: ${JSON.stringify([opts.branches].flat())}`)
+    }
+    if (opts.changelogFile === undefined || opts.changelogFile === false) {
+      keys.push('changelog: false')
+    } else if (opts.changelogFile !== null) {
+      keys.push(`changelog: ${JSON.stringify({ file: opts.changelogFile, title: opts.changelogTitle })}`)
+    }
+    if (opts.floatingTags !== undefined) {
+      keys.push(`floating-tags: ${opts.floatingTags}`)
+    }
+    if (opts.tagFormat) {
+      keys.push(`tag-format: ${JSON.stringify(opts.tagFormat)}`)
+    }
+    const config = keys.map(key => `${key}\n`).join('') + (opts.config ?? '')
     if (config) {
       env['INPUT_CONFIG'] = config
     }
     if (opts.dryRun) {
       env['INPUT_DRY_RUN'] = 'true'
-    }
-    if (opts.floatingTags !== undefined) {
-      env['INPUT_FLOATING_TAGS'] = String(opts.floatingTags)
-    }
-    if (opts.tagFormat) {
-      env['INPUT_TAG_FORMAT'] = opts.tagFormat
     }
     if (opts.version) {
       env['INPUT_VERSION'] = opts.version

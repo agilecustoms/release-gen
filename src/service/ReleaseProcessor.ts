@@ -23,13 +23,7 @@ export class ReleaseProcessor {
 
     const currentBranch = await this.gitClient.getCurrentBranch()
     const originUrl = await this.gitClient.getOriginUrl()
-    const config = await loadConfig(options.cwd, {
-      config: options.config,
-      tagFormat: options.tagFormat,
-      floatingTags: options.floatingTags,
-      changelogFile: options.changelogFile,
-      changelogTitle: options.changelogTitle
-    }, originUrl)
+    const config = await loadConfig(options.cwd, options.config, originUrl)
 
     if (options.version) {
       return this.explicitVersion(options, config, currentBranch)

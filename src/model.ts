@@ -14,14 +14,10 @@ export type BranchObject = {
 export type BranchSpec = string | BranchObject
 
 export type ReleaseOptions = {
-  changelogFile?: string | false // false: no changelog
-  changelogTitle?: string
   config?: string // YAML, same schema as .release.yml
-  floatingTags?: boolean
   cwd: string
   dryRun?: boolean // compute and print the release, write nothing (no changelog, no notes file)
   notesTmpFile: string
-  tagFormat?: string
   version?: string
   versionBump: VersionBump
 }

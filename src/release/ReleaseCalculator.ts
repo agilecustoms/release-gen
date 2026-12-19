@@ -74,7 +74,7 @@ export class ReleaseCalculator {
   private async checkTagFormat(tagFormat: string): Promise<void> {
     const valid = hasOneVersionPlaceholder(tagFormat) && await this.git.isValidTagName(makeTag(tagFormat, '0.0.0'))
     if (!valid) {
-      throw new ReleaseError('Invalid tag format (tag-format input or key of .release.yml)')
+      throw new ReleaseError('Invalid tag format (key tag-format of the configuration)')
     }
   }
 }

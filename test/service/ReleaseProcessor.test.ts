@@ -22,21 +22,44 @@ const gitClient = {
   getOriginUrl: vi.fn()
 } as GitClient & { commit: Mock, revert: Mock, getCurrentBranch: Mock, getOriginUrl: Mock }
 
-const OPTIONS = {
+// keys of the configuration as options for brevity, passed to the processor in the config input
+type TestOptions = ReleaseOptions & {
+  changelogFile?: string | false
+  changelogTitle?: string
+  floatingTags?: boolean
+  tagFormat?: string
+}
+
+function toReleaseOptions(testOptions: TestOptions): ReleaseOptions {
+  const { changelogFile, changelogTitle, floatingTags, tagFormat, ...options } = testOptions
+  const keys = options.config ? [options.config.trimEnd()] : []
+  if (changelogFile === false) {
+    keys.push('changelog: false')
+  } else if (changelogFile || changelogTitle) {
+    keys.push(`changelog: ${JSON.stringify({ file: changelogFile, title: changelogTitle })}`)
+  }
+  if (floatingTags !== undefined) {
+    keys.push(`floating-tags: ${floatingTags}`)
+  }
+  if (tagFormat) {
+    keys.push(`tag-format: ${JSON.stringify(tagFormat)}`)
+  }
+  return { ...options, config: keys.join('\n') }
+}
+
+const OPTIONS: TestOptions = {
   changelogFile: false,
   cwd: '/nonexistent',
-  floatingTags: true,
-  notesTmpFile: '/tmp/release-gen-notes',
-  tagFormat: 'v${version}'
-} as ReleaseOptions
+  notesTmpFile: '/tmp/release-gen-notes'
+}
 
 type Result = ReleaseDetails & { notes: string }
 
 describe('ReleaseProcessor', () => {
   const processor = new ReleaseProcessor(releaseCalculator, changelogGenerator, gitClient)
-  async function process(options: ReleaseOptions = OPTIONS): Promise<Result> {
+  async function process(testOptions: TestOptions = OPTIONS): Promise<Result> {
     const notesTmpFile = `/tmp/release-gen-notes-${Math.random().toString(36).slice(2)}`
-    options.notesTmpFile = notesTmpFile
+    const options = toReleaseOptions({ ...testOptions, notesTmpFile })
     try {
       const res = await processor.process(options)
       const notes = fs.existsSync(notesTmpFile) ? fs.readFileSync(notesTmpFile).toString() : ''

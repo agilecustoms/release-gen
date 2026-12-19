@@ -50,7 +50,7 @@ describe('ReleaseCalculator', () => {
   })
 
   it('should fail on a tag format w/o version or with an invalid tag name', async () => {
-    const error = 'Invalid tag format (tag-format input or key of .release.yml)'
+    const error = 'Invalid tag format (key tag-format of the configuration)'
     await expect(calculator.run({ ...CONFIG, tagFormat: 'blah' }, 'main')).rejects.toThrow(error)
 
     git.isValidTagName.mockResolvedValue(false)
