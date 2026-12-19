@@ -1,5 +1,12 @@
 # Changelog
 
+## [7.0.0-beta.6](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.5...v7.0.0-beta.6) (2026-12-19)
+
+### Features
+
+* update-version-in-manifest key of the configuration ([9021a0d](https://github.com/agilecustoms/release-gen/commit/9021a0d2158e9732da48c5aafbd5916727104545))
+
+
 ## [7.0.0-beta.5](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.4...v7.0.0-beta.5) (2026-12-19)
 
 ### ⚠ BREAKING CHANGES
