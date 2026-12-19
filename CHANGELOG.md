@@ -1,5 +1,12 @@
 # Changelog
 
+## [7.0.0-beta.7](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.6...v7.0.0-beta.7) (2026-12-19)
+
+### Features
+
+* dev-branch-prefix key of the configuration ([a286921](https://github.com/agilecustoms/release-gen/commit/a286921f083edb7c577b91314708bf30a72871c9))
+
+
 ## [7.0.0-beta.6](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.5...v7.0.0-beta.6) (2026-12-19)
 
 ### Features
