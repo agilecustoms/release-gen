@@ -36,7 +36,6 @@ export type TestOptions = {
   config?: string // YAML in block style (branches, if any, go in front of it)
   dryRun?: boolean
   floatingTags?: boolean
-  releaseChannel?: string
   tagFormat?: string
   version?: string
   versionBump?: string
@@ -164,9 +163,6 @@ export class TestHelper {
     if (opts.floatingTags !== undefined) {
       env['INPUT_FLOATING_TAGS'] = String(opts.floatingTags)
     }
-    if (opts.releaseChannel) {
-      env['INPUT_RELEASE_CHANNEL'] = opts.releaseChannel
-    }
     if (opts.tagFormat) {
       env['INPUT_TAG_FORMAT'] = opts.tagFormat
     }
@@ -226,6 +222,7 @@ export class TestHelper {
 
     // outputMap now contains all set-output key-value pairs
     return {
+      changelogFile: outputMap['changelog_file'] ?? '',
       channel: outputMap['channel']!,
       gitTags: outputMap['git_tags']!.split(' '),
       notes,

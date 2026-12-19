@@ -20,15 +20,10 @@ Inputs are in snake_case (unlike most GitHub Actions in kebab-case), it is done 
 - name: Release generation
   id: release_gen
   if: inputs.dev-release != 'true'
-  uses: agilecustoms/release-gen@v6
+  uses: agilecustoms/release-gen@v7
   with:
-    changelog_file: ${{ inputs.changelog-file }}
-    changelog_title: ${{ inputs.changelog-title }}
     config: ${{ inputs.config }}
     dry_run: ${{ inputs.dry-run }}
-    floating_tags: ${{ inputs.floating-tags }}
-    release_channel: ${{ inputs.release-channel }}
-    tag_format: ${{ inputs.tag-format }}
     version: ${{ inputs.version }}
     version_bump: ${{ inputs.version-bump }}
 ```
@@ -46,7 +41,6 @@ of the *release* action: the schema, the built-in defaults and the precedence of
 | `dry_run`          | no       | `false`                  | Compute and print the release, write nothing                    |
 | `floating_tags`    | no       | (config)                 | Release 1.2.4 also releases 1, 1.2 and latest                   |
 | `notes_tmp_file`   | no       | `/tmp/release-gen-notes` | Temporary file for release notes                                |
-| `release_channel`  | no       |                          | Tag that moves on each release, used with `version`             |
 | `tag_format`       | no       | (config)                 | Git tag format, applied only to output `git_tags`               |
 | `version`          | no       |                          | Explicit version instead of the one from commits                |
 | `version_bump`     | no       |                          | Bump version w/o conventional commits                           |
@@ -56,6 +50,7 @@ A set input wins over them all
 
 | Output           | Description                                                                                      |
 |------------------|--------------------------------------------------------------------------------------------------|
+| `changelog_file` | The changelog file as configured, empty if disabled: the caller adds it to the release commit    |
 | `channel`        | Release channel: `latest` (main branch), `next` (prerelease), `support` (maintenance)            |
 | `git_tags`       | Space-separated git tags: version, floating versions with tag format (`v1.2.3 v1.2 v1`), channel |
 | `notes_tmp_file` | Same as the input, for convenience                                                               |

@@ -3,6 +3,7 @@ import { type Release, TestHelper } from './TestHelper.js'
 
 const helper = new TestHelper('explicit-version')
 
+// no commits are analyzed, the channel and floating versions come from the branch in `branches`
 describe('explicit-version', () => {
   beforeAll(helper.beforeAll.bind(helper))
   beforeEach(helper.beforeEach.bind(helper))
@@ -12,80 +13,114 @@ describe('explicit-version', () => {
   const commit = helper.commit.bind(helper)
   const runReleaseGen = helper.runReleaseGen.bind(helper)
 
-  describe('no floating tags', () => {
-    it('channel-empty', async () => {
-      const branch = 'main'
-      await checkout(branch)
-      await commit('msg')
+  it('no-floating-tags', async () => {
+    await checkout('main')
+    await commit('msg')
 
-      const release: Release = await runReleaseGen({ version: '1.2.4', floatingTags: false })
+    const release: Release = await runReleaseGen({ version: '1.2.4', floatingTags: false })
 
-      expect(release.version).toBe('1.2.4')
-      expect(release.channel).toBe('latest')
-      expect(release.gitTags).toEqual(['v1.2.4'])
-      expect(release.tags).toEqual(['1.2.4'])
-      expect(release.notes).toBe('')
-      expect(release.notesTmpFile).toBe('')
-    })
+    expect(release.version).toBe('1.2.4')
+    expect(release.channel).toBe('latest')
+    expect(release.gitTags).toEqual(['v1.2.4'])
+    expect(release.tags).toEqual(['1.2.4'])
+    expect(release.notes).toBe('')
+    expect(release.notesTmpFile).toBe('')
   })
 
-  describe('floating tags', () => {
-    it('channel-branch', async () => {
-      const branch = 'main'
-      await checkout(branch)
-      await commit('msg')
+  it('channel-default', async () => {
+    await checkout('main')
 
-      const release: Release = await runReleaseGen({ version: 'v2.0.0', floatingTags: true, releaseChannel: 'main' })
+    const release: Release = await runReleaseGen({ version: 'v1.2.4' })
 
-      expect(release.version).toBe('2.0.0')
-      expect(release.channel).toBe('main')
-      expect(release.gitTags).toEqual(['v2.0.0', 'v2.0', 'v2'])
-      expect(release.tags).toEqual(['2.0.0', '2.0', '2', 'main'])
-      expect(release.notes).toBe('')
-      expect(release.notesTmpFile).toBe('')
-    })
+    expect(release.version).toBe('1.2.4')
+    expect(release.channel).toBe('latest')
+    expect(release.gitTags).toEqual(['v1.2.4', 'v1.2', 'v1', 'latest'])
+    expect(release.tags).toEqual(['1.2.4', '1.2', '1', 'latest'])
+    expect(release.prerelease).toBe(false)
+  })
 
-    // channel is the branch, but it is not added to tags (same as channel: false in branch spec)
-    it('channel-false', async () => {
-      await checkout('main')
+  // the channel is the branch name: it is not a git tag, and not an artifact tag either (same as channel: false)
+  it('channel-branch', async () => {
+    await checkout('main')
 
-      const release: Release = await runReleaseGen({ version: '1.2.4', releaseChannel: 'false' })
+    const release: Release = await runReleaseGen({ version: '2.0.0', branches: [{ name: 'main', channel: 'main' }] })
 
-      expect(release.version).toBe('1.2.4')
-      expect(release.channel).toBe('main')
-      expect(release.gitTags).toEqual(['v1.2.4', 'v1.2', 'v1'])
-      expect(release.tags).toEqual(['1.2.4', '1.2', '1'])
-      expect(release.prerelease).toBe(false)
-    })
+    expect(release.channel).toBe('main')
+    expect(release.gitTags).toEqual(['v2.0.0', 'v2.0', 'v2'])
+    expect(release.tags).toEqual(['2.0.0', '2.0', '2', 'main'])
+  })
 
-    it('channel-custom', async () => {
-      await checkout('main')
+  // no channel tag, the channel output stays the default (same as a generated release with channel: false)
+  it('channel-false', async () => {
+    await checkout('main')
 
-      const release: Release = await runReleaseGen({ version: '1.2.4', releaseChannel: 'next' })
+    const release: Release = await runReleaseGen({ version: '1.2.4', branches: [{ name: 'main', channel: false }] })
 
-      expect(release.channel).toBe('next')
-      expect(release.gitTags).toEqual(['v1.2.4', 'v1.2', 'v1', 'next'])
-      expect(release.tags).toEqual(['1.2.4', '1.2', '1', 'next'])
-    })
+    expect(release.channel).toBe('latest')
+    expect(release.gitTags).toEqual(['v1.2.4', 'v1.2', 'v1'])
+    expect(release.tags).toEqual(['1.2.4', '1.2', '1'])
+  })
 
-    it('prerelease', async () => {
-      await checkout('main')
+  it('channel-custom', async () => {
+    await checkout('main')
 
-      const release: Release = await runReleaseGen({ version: '2.0.0-beta.1', releaseChannel: 'beta' })
+    const release: Release = await runReleaseGen({ version: '1.2.4', branches: [{ name: 'main', channel: 'next' }] })
 
-      expect(release.channel).toBe('beta')
-      expect(release.gitTags).toEqual(['v2.0.0-beta.1', 'beta'])
-      expect(release.tags).toEqual(['2.0.0-beta.1', 'beta'])
-    })
+    expect(release.channel).toBe('next')
+    expect(release.gitTags).toEqual(['v1.2.4', 'v1.2', 'v1', 'next'])
+    expect(release.tags).toEqual(['1.2.4', '1.2', '1', 'next'])
+  })
 
-    it('tag-format', async () => {
-      await checkout('main')
+  // a prerelease version from a release branch: no floating versions, the channel of the branch (latest) moves
+  it('prerelease-version', async () => {
+    await checkout('main')
 
-      const release: Release = await runReleaseGen({ version: '1.2.4', tagFormat: '${version}' })
+    const release: Release = await runReleaseGen({ version: '2.0.0-beta.1' })
 
-      expect(release.channel).toBe('latest')
-      expect(release.gitTags).toEqual(['1.2.4', '1.2', '1', 'latest'])
-      expect(release.tags).toEqual(['1.2.4', '1.2', '1', 'latest'])
-    })
+    expect(release.channel).toBe('latest')
+    expect(release.prerelease).toBe(false)
+    expect(release.gitTags).toEqual(['v2.0.0-beta.1', 'latest'])
+    expect(release.tags).toEqual(['2.0.0-beta.1', 'latest'])
+  })
+
+  // a prerelease branch: the channel is the branch name, so no channel tag at all
+  it('prerelease-branch', async () => {
+    await checkout('test-beta')
+
+    const release: Release = await runReleaseGen({ version: '4.0.0-beta.2', branches: [{ name: 'test-beta', prerelease: 'beta' }] })
+
+    expect(release.channel).toBe('test-beta')
+    expect(release.prerelease).toBe(true)
+    expect(release.gitTags).toEqual(['v4.0.0-beta.2'])
+    expect(release.tags).toEqual(['4.0.0-beta.2'])
+  })
+
+  // maintenance branch by the default glob: the channel is the branch name, 1.2.x releases no major floating version
+  it('maintenance-branch', async () => {
+    await checkout('1.2.x')
+
+    const release: Release = await runReleaseGen({ version: '1.2.5', branches: undefined })
+
+    expect(release.channel).toBe('1.2.x')
+    expect(release.gitTags).toEqual(['v1.2.5', 'v1.2'])
+    expect(release.tags).toEqual(['1.2.5', '1.2'])
+  })
+
+  it('tag-format', async () => {
+    await checkout('main')
+
+    const release: Release = await runReleaseGen({ version: '1.2.4', tagFormat: '${version}' })
+
+    expect(release.channel).toBe('latest')
+    expect(release.gitTags).toEqual(['1.2.4', '1.2', '1', 'latest'])
+    expect(release.tags).toEqual(['1.2.4', '1.2', '1', 'latest'])
+  })
+
+  it('branch-not-in-branches', async () => {
+    await checkout('int-test050')
+
+    const error = await TestHelper.expectError(() => runReleaseGen({ version: '1.2.4', branches: ['main'] }))
+
+    expect(error).toBe('Branch "int-test050" not found in branches: ["main"]')
   })
 })

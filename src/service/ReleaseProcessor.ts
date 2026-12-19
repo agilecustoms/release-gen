@@ -2,6 +2,7 @@ import fs from 'node:fs/promises'
 import semver from 'semver'
 import { loadConfig, type RepositoryConfig } from '../config/ConfigLoader.js'
 import { type BranchObject, type ReleaseDetails, ReleaseError, type ReleaseOptions, type ReleaseResult } from '../model.js'
+import { expandPlaceholders, findBranchSpec } from '../release/Branches.js'
 import type { ReleaseCalculator } from '../release/ReleaseCalculator.js'
 import type { ChangelogGenerator } from './ChangelogGenerator.js'
 import type { GitClient } from './GitClient.js'
@@ -74,37 +75,22 @@ export class ReleaseProcessor {
     }
 
     const branch = result.branch
-    // first, infer the channel. It is used later to determine tags, gitTags and also as separate output for 'git notes'
-    // special rules apply for prerelease
-    let channel = branch.channel
-    if (!channel || channel.trim() === '') {
-      const maintenance = branch.range
-        || MINOR_MAINTENANCE_BRANCH.test(branch.name) || MAINTENANCE_BRANCH.test(branch.name)
-      channel = branch.prerelease || maintenance ? branch.name : 'latest'
-    }
+    const channel = this.channelOf(branch)
 
-    // second: infer tags - the version and floating versions (1.2.3 -> 1.2, 1) plus a channel from a prev step
-    // version and tags are bare (no tag format) as they are used for artifacts: S3 path, Docker image tag, etc.
-    // gitTags are the same, but with tag format applied (v1.2.3, v1.2, v1), plus channel (if differs from branch name)
+    // tags are the version and floating versions (1.2.3 -> 1.2, 1) plus the channel, bare (no tag format):
+    // they name artifacts (S3 path, Docker image tag). gitTags are the same with the tag format applied (v1.2.3)
     const version = result.version
-    const toGitTag = this.gitTagFormatter(version, result.gitTag)
     const tags = [version]
     if (config.floatingTags) {
       this.addFloatingVersions(tags, version, branch)
     }
-    const gitTags = tags.map(toGitTag)
+    const gitTags = tags.map(this.gitTagFormatter(version, result.gitTag))
     if (config.floatingTags) {
-      if ((branch.channel || branch.channel === undefined) && channel !== branch.name) {
-        gitTags.push(channel)
-      }
-
-      // lastly, determine the tags
-      if (branch.channel || (branch.channel === undefined && channel === 'latest')) {
-        tags.push(channel)
-      }
+      this.addChannel(tags, gitTags, branch, channel)
     }
 
     return {
+      changelogFile: config.changelog ? config.changelog.file : '',
       channel,
       gitTags,
       notesTmpFile,
@@ -120,41 +106,65 @@ export class ReleaseProcessor {
     }
   }
 
+  /**
+   * Explicit version: no commits are analyzed, but the branch must be one of `branches`,
+   * its channel and floating versions follow the same rules as a generated release
+   */
   private explicitVersion(options: ReleaseOptions, config: RepositoryConfig, currentBranch: string): ReleaseDetails {
-    let channel = options.releaseChannel
-    if (channel === false) {
-      channel = currentBranch
-    } else if (!channel) {
-      channel = 'latest'
-    }
+    const branch = expandPlaceholders(findBranchSpec(config.branches, currentBranch))
+    const channel = this.channelOf(branch)
 
     // tolerate 'v' prefix in explicit version (v1.2.3 -> 1.2.3): version is bare, tag format adds 'v' to git tags
     const version = options.version!.replace(/^v(?=\d)/, '')
-    const toGitTag = (v: string): string => config.tagFormat.replace('${version}', v)
     const tags = [version]
     // a prerelease (1.2.3-beta.1) has no floating versions, same as on a prerelease branch: only the channel moves
-    if (config.floatingTags && !semver.prerelease(version)) {
+    if (config.floatingTags && !branch.prerelease && !semver.prerelease(version)) {
+      // not necessarily a semantic version (2025.08.13, 2.1): every dot-prefix floats
       let tag = version
       for (let lastDotIndex; (lastDotIndex = tag.lastIndexOf('.')) !== -1;) {
         tag = tag.slice(0, lastDotIndex)
         tags.push(tag)
       }
-    }
-    const gitTags = tags.map(toGitTag)
-    if (config.floatingTags && options.releaseChannel !== false) {
-      tags.push(channel)
-      if (channel !== currentBranch) {
-        gitTags.push(channel)
+      if (MINOR_MAINTENANCE_BRANCH.test(branch.range || branch.name)) {
+        tags.pop() // 1.2.x releases 1.2.4 and 1.2, never 1
       }
+    }
+    const gitTags = tags.map(v => config.tagFormat.replace('${version}', v))
+    if (config.floatingTags) {
+      this.addChannel(tags, gitTags, branch, channel)
     }
 
     return {
+      changelogFile: config.changelog ? config.changelog.file : '',
       channel,
       gitTags,
       notesTmpFile: '',
-      prerelease: false,
+      prerelease: Boolean(branch.prerelease),
       tags,
       version
+    }
+  }
+
+  /** The channel of a branch: as configured, else the branch name of a prerelease or maintenance branch, else latest */
+  private channelOf(branch: BranchObject): string {
+    if (branch.channel && branch.channel.trim() !== '') {
+      return branch.channel
+    }
+    const name = branch.name
+    const maintenance = branch.range || MINOR_MAINTENANCE_BRANCH.test(name) || MAINTENANCE_BRANCH.test(name)
+    return branch.prerelease || maintenance ? branch.name : 'latest'
+  }
+
+  /**
+   * The channel as a tag: a git tag unless it equals the branch name, an artifact tag when configured
+   * or when it is the default `latest`. `channel: false` disables both
+   */
+  private addChannel(tags: string[], gitTags: string[], branch: BranchObject, channel: string): void {
+    if ((branch.channel || branch.channel === undefined) && channel !== branch.name) {
+      gitTags.push(channel)
+    }
+    if (branch.channel || (branch.channel === undefined && channel === 'latest')) {
+      tags.push(channel)
     }
   }
 

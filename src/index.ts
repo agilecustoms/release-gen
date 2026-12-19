@@ -20,7 +20,6 @@ const dryRun: boolean = getInput('dry_run') === 'true'
 const floatingTagsInput = getInput('floating_tags')
 const floatingTags: boolean | undefined = floatingTagsInput === '' ? undefined : floatingTagsInput !== 'false'
 const notesTmpFile: string = getInput('notes_tmp_file')
-const releaseChannel: string | false = getInput('release_channel') === 'false' ? false : getInput('release_channel')
 const tagFormat: string = getInput('tag_format')
 const version: string = getInput('version')
 const versionBump = getInput('version_bump') as VersionBump
@@ -41,7 +40,6 @@ const options: ReleaseOptions = {
   dryRun,
   floatingTags,
   notesTmpFile,
-  releaseChannel,
   tagFormat,
   version,
   versionBump
@@ -66,6 +64,7 @@ try {
   process.exit(1)
 }
 
+core.setOutput('changelog_file', result.changelogFile)
 core.setOutput('channel', result.channel) // the empty string is not printed, so no need to || ''
 core.setOutput('git_tags', result.gitTags.join(' '))
 core.setOutput('notes_tmp_file', result.notesTmpFile)

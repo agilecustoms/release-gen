@@ -21,7 +21,6 @@ export type ReleaseOptions = {
   cwd: string
   dryRun?: boolean // compute and print the release, write nothing (no changelog, no notes file)
   notesTmpFile: string
-  releaseChannel?: string | false
   tagFormat?: string
   version?: string
   versionBump: VersionBump
@@ -38,6 +37,7 @@ export type NextRelease = {
 export type ReleaseResult = false | (NextRelease & { branch: BranchObject })
 
 export type ReleaseDetails = {
+  changelogFile: string // the effective changelog path, empty if the changelog is disabled
   channel: string
   gitTags: string[]
   notesTmpFile: string

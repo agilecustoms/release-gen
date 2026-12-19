@@ -105,9 +105,10 @@ describe('ReleaseProcessor', () => {
         branch: { name: 'main' }
       })
 
-      await process(options)
+      const result = await process(options)
 
       expect(changelogGenerator.generate).toHaveBeenCalledWith('CHANGELOG.md', 'Release notes', '# Changelog')
+      expect(result.changelogFile).toBe('CHANGELOG.md')
     })
 
     it('should write nothing in dry run, outputs are set', async () => {
@@ -132,9 +133,10 @@ describe('ReleaseProcessor', () => {
         branch: { name: 'main' }
       })
 
-      await process()
+      const result = await process()
 
       expect(changelogGenerator.generate).not.toHaveBeenCalled()
+      expect(result.changelogFile).toBe('')
     })
 
     it('should return release with nextVersion and notes', async () => {
@@ -443,8 +445,14 @@ describe('ReleaseProcessor', () => {
       expect(result.gitTags).toEqual(['v1.2.4'])
     })
 
+    it('should fail if the branch is not in branches', async () => {
+      gitClient.getCurrentBranch.mockResolvedValue('feature')
+
+      await expect(process({ ...OPTIONS, version: '1.2.4' })).rejects.toThrow('Branch "feature" not found in branches')
+    })
+
     describe('no floating tags', () => {
-      it('channel-empty', async () => {
+      it('channel-default', async () => {
         const result = await process({ ...OPTIONS, version: '1.2.4', floatingTags: false })
 
         expect(result.gitTags).toEqual(['v1.2.4'])
@@ -453,23 +461,19 @@ describe('ReleaseProcessor', () => {
       })
 
       it('channel-false', async () => {
-        const result = await process({ ...OPTIONS, version: '1.3.0', floatingTags: false, releaseChannel: false })
+        const config = 'branches: [{ name: main, channel: false }]'
+
+        const result = await process({ ...OPTIONS, version: '1.3.0', floatingTags: false, config })
 
         expect(result.gitTags).toEqual(['v1.3.0'])
         expect(result.tags).toEqual(['1.3.0'])
-        expect(result.channel).toBe('main')
-      })
-
-      it('channel-branch', async () => {
-        const result = await process({ ...OPTIONS, version: '2.0.0', floatingTags: false, releaseChannel: 'main' })
-
-        expect(result.gitTags).toEqual(['v2.0.0'])
-        expect(result.tags).toEqual(['2.0.0'])
-        expect(result.channel).toBe('main')
+        expect(result.channel).toBe('latest') // same as the generated release: no channel tag, the default channel
       })
 
       it('channel-release', async () => {
-        const result = await process({ ...OPTIONS, version: '2.1', floatingTags: false, releaseChannel: 'release' })
+        const config = 'branches: [{ name: main, channel: release }]'
+
+        const result = await process({ ...OPTIONS, version: '2.1', floatingTags: false, config })
 
         expect(result.gitTags).toEqual(['v2.1'])
         expect(result.tags).toEqual(['2.1'])
@@ -478,7 +482,7 @@ describe('ReleaseProcessor', () => {
     })
 
     describe('floating tags', () => {
-      it('channel-empty', async () => {
+      it('channel-default', async () => {
         const result = await process({ ...OPTIONS, version: '1.2.4', floatingTags: true })
 
         expect(result.gitTags).toEqual(['v1.2.4', 'v1.2', 'v1', 'latest'])
@@ -487,34 +491,62 @@ describe('ReleaseProcessor', () => {
       })
 
       it('channel-false', async () => {
-        const result = await process({ ...OPTIONS, version: '1.3.0', floatingTags: true, releaseChannel: false })
+        const config = 'branches: [{ name: main, channel: false }]'
+
+        const result = await process({ ...OPTIONS, version: '1.3.0', floatingTags: true, config })
 
         expect(result.gitTags).toEqual(['v1.3.0', 'v1.3', 'v1'])
         expect(result.tags).toEqual(['1.3.0', '1.3', '1'])
-        expect(result.channel).toBe('main')
+        expect(result.channel).toBe('latest')
       })
 
       it('channel-branch', async () => {
-        const result = await process({ ...OPTIONS, version: '2.0.0', floatingTags: true, releaseChannel: 'main' })
+        const config = 'branches: [{ name: main, channel: main }]'
+
+        const result = await process({ ...OPTIONS, version: '2.0.0', floatingTags: true, config })
 
         expect(result.gitTags).toEqual(['v2.0.0', 'v2.0', 'v2'])
         expect(result.tags).toEqual(['2.0.0', '2.0', '2', 'main'])
         expect(result.channel).toBe('main')
       })
 
-      it('channel-release', async () => {
-        const result = await process({ ...OPTIONS, version: '2.1', floatingTags: true, releaseChannel: 'release' })
+      it('channel-placeholder', async () => {
+        const config = 'branches: [{ name: main, channel: "${name}-channel" }]'
 
-        expect(result.gitTags).toEqual(['v2.1', 'v2', 'release'])
-        expect(result.tags).toEqual(['2.1', '2', 'release'])
-        expect(result.channel).toBe('release')
+        const result = await process({ ...OPTIONS, version: '2.1', floatingTags: true, config })
+
+        expect(result.gitTags).toEqual(['v2.1', 'v2', 'main-channel'])
+        expect(result.tags).toEqual(['2.1', '2', 'main-channel'])
+        expect(result.channel).toBe('main-channel')
       })
 
       it('should give a prerelease version only the channel tag', async () => {
-        const result = await process({ ...OPTIONS, version: '1.2.3-beta.1', floatingTags: true, releaseChannel: 'beta' })
+        const result = await process({ ...OPTIONS, version: '1.2.3-beta.1', floatingTags: true })
 
-        expect(result.gitTags).toEqual(['v1.2.3-beta.1', 'beta'])
-        expect(result.tags).toEqual(['1.2.3-beta.1', 'beta'])
+        expect(result.gitTags).toEqual(['v1.2.3-beta.1', 'latest'])
+        expect(result.tags).toEqual(['1.2.3-beta.1', 'latest'])
+        expect(result.prerelease).toBe(false)
+      })
+
+      it('should take the prerelease branch as the channel, w/o a channel tag', async () => {
+        gitClient.getCurrentBranch.mockResolvedValue('next')
+
+        const result = await process({ ...OPTIONS, version: '2.0.0-beta.1', floatingTags: true })
+
+        expect(result.channel).toBe('next')
+        expect(result.prerelease).toBe(true)
+        expect(result.gitTags).toEqual(['v2.0.0-beta.1'])
+        expect(result.tags).toEqual(['2.0.0-beta.1'])
+      })
+
+      it('should give a minor maintenance branch no major floating version', async () => {
+        gitClient.getCurrentBranch.mockResolvedValue('1.2.x')
+
+        const result = await process({ ...OPTIONS, version: '1.2.5', floatingTags: true })
+
+        expect(result.channel).toBe('1.2.x')
+        expect(result.gitTags).toEqual(['v1.2.5', 'v1.2'])
+        expect(result.tags).toEqual(['1.2.5', '1.2'])
       })
     })
   })

@@ -42,16 +42,21 @@ export function expandBranches(specs: BranchSpec[], remoteBranches: string[]): B
     const matched = micromatch(unmatched, object.name)
     for (const name of matched) {
       unmatched.splice(unmatched.indexOf(name), 1)
-      const expanded: BranchObject = { ...object, name }
-      for (const [key, value] of Object.entries(object)) {
-        if (key !== 'name' && typeof value === 'string') {
-          expanded[key as 'channel'] = value.replaceAll('${name}', name)
-        }
-      }
-      result.push(expanded)
+      result.push(expandPlaceholders({ ...object, name }))
     }
   }
   return result
+}
+
+/** The branch with `${name}` in its string properties (ex: channel) replaced by the branch name */
+export function expandPlaceholders(branch: BranchObject): BranchObject {
+  const expanded: BranchObject = { ...branch }
+  for (const [key, value] of Object.entries(branch)) {
+    if (key !== 'name' && typeof value === 'string') {
+      expanded[key as 'channel'] = value.replaceAll('${name}', branch.name)
+    }
+  }
+  return expanded
 }
 
 /** Ranges and channels of the branches, by branch type, same rules as semantic-release */

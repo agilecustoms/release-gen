@@ -21,9 +21,6 @@ inputs:
     description: 'Temporary file to store release notes'
     required: false
     default: /tmp/release-gen-notes
-  release_channel:
-    description: 'Basically a tag that moves on each release, primarily used with with input `version`'
-    required: false
   tag_format:
     description: 'Git tag format, applied only to output git_tags. Empty: `tag-format` of `config` / `.release.yml`, default v${version}'
     required: false
@@ -39,6 +36,8 @@ runs:
   main: 'dist/index.js'
 
 outputs:
+  changelog_file:
+    description: 'The changelog file as configured (CHANGELOG.md by default), empty if the changelog is disabled: the caller adds it to the release commit'
   channel: # 1) used in 'git notes' to power prerelease flow; 2) used in 'npm publish --tag'
     description: 'Release channel such as latest (for main branch), next (for prerelease) or support (for maintenance)'
   git_tags:
