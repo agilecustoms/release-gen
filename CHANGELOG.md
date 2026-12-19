@@ -1,5 +1,12 @@
 # Changelog
 
+## [7.0.0-beta.3](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.2...v7.0.0-beta.3) (2026-12-19)
+
+### Features
+
+* release-gh key of the configuration and output release_gh ([9eb6394](https://github.com/agilecustoms/release-gen/commit/9eb63946f05113978446ea9ef52c86bf1b992bd7))
+
+
 ## [7.0.0-beta.2](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.1...v7.0.0-beta.2) (2026-12-19)
 
 ### ⚠ BREAKING CHANGES
