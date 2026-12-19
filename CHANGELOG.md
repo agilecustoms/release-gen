@@ -1,5 +1,16 @@
 # Changelog
 
+## [7.0.0-beta.4](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.3...v7.0.0-beta.4) (2026-12-19)
+
+### ⚠ BREAKING CHANGES
+
+* inputs tag_format, floating_tags, changelog_file, changelog_title removed, set the keys in config
+
+### Features
+
+* inputs tag_format, floating_tags, changelog_file, changelog_title removed, set the keys in config ([8d5ad52](https://github.com/agilecustoms/release-gen/commit/8d5ad522b57dc1298be537e40267e4040ef4b2d8))
+
+
 ## [7.0.0-beta.3](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.2...v7.0.0-beta.3) (2026-12-19)
 
 ### Features
