@@ -1,5 +1,12 @@
 # Changelog
 
+## [7.0.0-beta.8](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.7...v7.0.0-beta.8) (2026-12-19)
+
+### Miscellaneous
+
+* release@beta to test release v7 ([2a5d2f1](https://github.com/agilecustoms/release-gen/commit/2a5d2f14c505c8077776ee1f0cc8e24754dca8d1))
+
+
 ## [7.0.0-beta.7](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.6...v7.0.0-beta.7) (2026-12-19)
 
 ### Features
