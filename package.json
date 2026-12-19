@@ -1,6 +1,6 @@
 {
   "name": "release-gen",
-  "version": "7.0.0-beta.1",
+  "version": "7.0.0-beta.2",
   "private": true,
   "description": "GitHub Action: next version and release notes from conventional commits",
   "keywords": [

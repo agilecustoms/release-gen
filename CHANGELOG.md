@@ -1,5 +1,16 @@
 # Changelog
 
+## [7.0.0-beta.2](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.1...v7.0.0-beta.2) (2026-12-19)
+
+### ⚠ BREAKING CHANGES
+
+* release_channel input removed, an explicit version takes the channel of its branch in branches; output changelog_file
+
+### Features
+
+* release_channel input removed, an explicit version takes the channel of its branch in branches; output changelog_file ([23f3595](https://github.com/agilecustoms/release-gen/commit/23f3595b31c8a255c5e611d22c45329bf2d8845b))
+
+
 ## [7.0.0-beta.1](https://github.com/agilecustoms/release-gen/compare/v6.0.1-beta.1...v7.0.0-beta.1) (2026-12-19)
 
 ### ⚠ BREAKING CHANGES
