@@ -54,6 +54,19 @@ floating-tags: false
     expect(await helper.readFile('CHANGELOG.md')).toBeUndefined()
   })
 
+  // dev-release: any branch (not in branches), only the configuration comes back, nothing is written
+  it('dev-release', async () => {
+    await helper.checkout('int-test050')
+    await helper.writeFile('.release.yml', 'release-gh: false\n')
+
+    const release: Release = await helper.runReleaseGen({ branches: ['main'], devRelease: true })
+
+    expect(JSON.parse(release.config)).toMatchObject({ 'branches': ['main'], 'release-gh': false })
+    expect(release.version).toBe('')
+    expect(release.gitTags).toEqual([''])
+    expect(release.notesTmpFile).toBe('')
+  })
+
   it('release-yml-unknown-key', async () => {
     await helper.checkout('int-test050')
     await helper.writeFile('.release.yml', 'tagFormat: x\n')

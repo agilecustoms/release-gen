@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises'
 import semver from 'semver'
+import { toJson } from '../config/ConfigFile.js'
 import { loadConfig, type RepositoryConfig } from '../config/ConfigLoader.js'
 import { type BranchObject, type ReleaseDetails, ReleaseError, type ReleaseOptions, type ReleaseResult } from '../model.js'
 import { expandPlaceholders, findBranchSpec } from '../release/Branches.js'
@@ -25,6 +26,9 @@ export class ReleaseProcessor {
     const originUrl = await this.gitClient.getOriginUrl()
     const config = await loadConfig(options.cwd, options.config, originUrl)
 
+    if (options.devRelease) {
+      return this.devRelease(config)
+    }
     if (options.version) {
       return this.explicitVersion(options, config, currentBranch)
     }
@@ -85,11 +89,11 @@ export class ReleaseProcessor {
 
     return {
       changelogFile: config.changelog ? config.changelog.file : '',
+      config: toJson(config),
       channel,
       gitTags,
       notesTmpFile,
       prerelease: Boolean(branch.prerelease),
-      releaseGh: config.releaseGh,
       tags,
       version
     }
@@ -98,6 +102,20 @@ export class ReleaseProcessor {
   private validateInputs(options: ReleaseOptions): void {
     if (options.versionBump && !VERSION_BUMP_OPTIONS.includes(options.versionBump)) {
       throw new ReleaseError(`Invalid version-bump option: ${options.versionBump}. Valid options are: ${VERSION_BUMP_OPTIONS.join(', ')}`)
+    }
+  }
+
+  /** Dev-release: the caller takes the version from the branch, only the configuration is returned (any branch) */
+  private devRelease(config: RepositoryConfig): ReleaseDetails {
+    return {
+      changelogFile: '',
+      channel: '',
+      config: toJson(config),
+      gitTags: [],
+      notesTmpFile: '',
+      prerelease: false,
+      tags: [],
+      version: ''
     }
   }
 
@@ -131,11 +149,11 @@ export class ReleaseProcessor {
 
     return {
       changelogFile: config.changelog ? config.changelog.file : '',
+      config: toJson(config),
       channel,
       gitTags,
       notesTmpFile: '',
       prerelease: Boolean(branch.prerelease),
-      releaseGh: config.releaseGh,
       tags,
       version
     }

@@ -19,10 +19,10 @@ Inputs are in snake_case (unlike most GitHub Actions in kebab-case), it is done 
 ```yaml
 - name: Release generation
   id: release_gen
-  if: inputs.dev-release != 'true'
   uses: agilecustoms/release-gen@v7
   with:
     config: ${{ inputs.config }}
+    dev_release: ${{ inputs.dev-release }}
     dry_run: ${{ inputs.dry-run }}
     version: ${{ inputs.version }}
     version_bump: ${{ inputs.version-bump }}
@@ -37,6 +37,7 @@ of the *release* action: the schema, the built-in defaults and the precedence of
 | Input              | Required | Default                  | Description                                                     |
 |--------------------|----------|--------------------------|-----------------------------------------------------------------|
 | `config`           | no       |                          | Release configuration as YAML, same schema as `.release.yml`    |
+| `dev_release`      | no       | `false`                  | Only load the configuration (output `config`), any branch       |
 | `dry_run`          | no       | `false`                  | Compute and print the release, write nothing                    |
 | `notes_tmp_file`   | no       | `/tmp/release-gen-notes` | Temporary file for release notes                                |
 | `version`          | no       |                          | Explicit version instead of the one from commits                |
@@ -45,10 +46,10 @@ of the *release* action: the schema, the built-in defaults and the precedence of
 | Output           | Description                                                                                      |
 |------------------|--------------------------------------------------------------------------------------------------|
 | `channel`        | Release channel: `latest` (main branch), `next` (prerelease), `support` (maintenance)            |
+| `config`         | The effective configuration as JSON, keys of `.release.yml`: `fromJSON(...)['release-gh']`      |
 | `git_tags`       | Space-separated git tags: version, floating versions with tag format (`v1.2.3 v1.2 v1`), channel |
 | `notes_tmp_file` | Same as the input, for convenience                                                               |
 | `prerelease`     | Whether the release is a prerelease                                                              |
-| `release_gh`     | Key `release-gh` (`true` by default): the caller creates a GitHub release                        |
 | `tags`           | Space-separated artifact tags (S3 path, Docker tag): `1.2.3 1.2 1` + channel                     |
 | `version`        | Next version, bare (ex: `1.2.3`), from commits since the last release tag                        |
 

@@ -106,14 +106,15 @@ describe('explicit-version', () => {
     expect(release.tags).toEqual(['1.2.5', '1.2'])
   })
 
-  it('release-gh', async () => {
+  // the effective configuration goes to the config output as JSON with the keys of .release.yml
+  it('config-output', async () => {
     await checkout('main')
 
     const defaults: Release = await runReleaseGen({ version: '1.2.4' })
-    const disabled: Release = await runReleaseGen({ version: '1.2.5', config: 'release-gh: false\n' })
+    const configured: Release = await runReleaseGen({ version: '1.2.5', config: 'release-gh: false\n' })
 
-    expect(defaults.releaseGh).toBe(true)
-    expect(disabled.releaseGh).toBe(false)
+    expect(JSON.parse(defaults.config)).toMatchObject({ 'branches': ['main'], 'tag-format': 'v${version}', 'release-gh': true })
+    expect(JSON.parse(configured.config)['release-gh']).toBe(false)
   })
 
   it('tag-format', async () => {

@@ -35,6 +35,7 @@ export type TestOptions = {
   changelogFile?: string | false | null
   changelogTitle?: string
   config?: string // YAML in block style (branches, if any, go in front of it)
+  devRelease?: boolean
   dryRun?: boolean
   floatingTags?: boolean
   tagFormat?: string
@@ -166,6 +167,9 @@ export class TestHelper {
     if (config) {
       env['INPUT_CONFIG'] = config
     }
+    if (opts.devRelease) {
+      env['INPUT_DEV_RELEASE'] = 'true'
+    }
     if (opts.dryRun) {
       env['INPUT_DRY_RUN'] = 'true'
     }
@@ -227,11 +231,11 @@ export class TestHelper {
     return {
       changelogFile: outputMap['changelog_file'] ?? '',
       channel: outputMap['channel']!,
+      config: outputMap['config']!,
       gitTags: outputMap['git_tags']!.split(' '),
       notes,
       notesTmpFile: outputMap['notes_tmp_file'],
       prerelease: outputMap['prerelease'] === 'true',
-      releaseGh: outputMap['release_gh'] === 'true',
       tags: outputMap['tags']!.split(' '),
       version: outputMap['version']!,
     } as Release

@@ -12,6 +12,7 @@ function getInput(name: string): string {
   return core.getInput(name, { required: false })
 }
 const config: string = getInput('config')
+const devRelease: boolean = getInput('dev_release') === 'true'
 const dryRun: boolean = getInput('dry_run') === 'true'
 const notesTmpFile: string = getInput('notes_tmp_file')
 const version: string = getInput('version')
@@ -28,6 +29,7 @@ const cwd = process.env.GITHUB_WORKSPACE!
 const options: ReleaseOptions = {
   config,
   cwd,
+  devRelease,
   dryRun,
   notesTmpFile,
   version,
@@ -55,9 +57,9 @@ try {
 
 core.setOutput('changelog_file', result.changelogFile)
 core.setOutput('channel', result.channel) // the empty string is not printed, so no need to || ''
+core.setOutput('config', result.config)
 core.setOutput('git_tags', result.gitTags.join(' '))
 core.setOutput('notes_tmp_file', result.notesTmpFile)
 core.setOutput('prerelease', result.prerelease)
-core.setOutput('release_gh', result.releaseGh)
 core.setOutput('tags', result.tags.join(' '))
 core.setOutput('version', result.version)

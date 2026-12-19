@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_CONFIG } from '../../src/config/Config.js'
-import { mergeConfig, parseConfig, toYaml } from '../../src/config/ConfigFile.js'
+import { mergeConfig, parseConfig, toJson, toYaml } from '../../src/config/ConfigFile.js'
 
 describe('ConfigFile', () => {
   describe('parseConfig', () => {
@@ -122,6 +122,16 @@ release-gh: false
 
       expect(mergeConfig(disabled, { changelog: { file: 'HISTORY.md' } }, 'x').changelog).toEqual({ file: 'HISTORY.md', title: '# Changelog' })
       expect(mergeConfig(disabled, {}, 'x').changelog).toBe(false)
+    })
+  })
+
+  describe('toJson', () => {
+    it('should give every key with the names of .release.yml, empty rules included', () => {
+      const json = JSON.parse(toJson(DEFAULT_CONFIG))
+
+      expect(Object.keys(json)).toEqual(['branches', 'types', 'rules', 'breaking', 'tag-format', 'floating-tags', 'changelog', 'release-gh'])
+      expect(json['rules']).toEqual([])
+      expect(json['changelog']).toEqual({ file: 'CHANGELOG.md', title: '# Changelog' })
     })
   })
 

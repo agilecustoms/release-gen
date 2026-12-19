@@ -16,6 +16,7 @@ export type BranchSpec = string | BranchObject
 export type ReleaseOptions = {
   config?: string // YAML, same schema as .release.yml
   cwd: string
+  devRelease?: boolean // only the configuration: no version, no notes, no changelog
   dryRun?: boolean // compute and print the release, write nothing (no changelog, no notes file)
   notesTmpFile: string
   version?: string
@@ -34,11 +35,11 @@ export type ReleaseResult = false | (NextRelease & { branch: BranchObject })
 
 export type ReleaseDetails = {
   changelogFile: string // the effective changelog path, empty if the changelog is disabled
+  config: string // the effective configuration as JSON, keys of .release.yml
   channel: string
   gitTags: string[]
   notesTmpFile: string
   prerelease: boolean
-  releaseGh: boolean
   tags: string[]
   version: string
 }

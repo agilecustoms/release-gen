@@ -5,6 +5,9 @@ inputs:
   config:
     description: 'Release configuration as YAML, same schema as `.release.yml` (which wins over it), see agilecustoms/release docs/configuration.md'
     required: false
+  dev_release:
+    description: 'If true, only load the configuration (output config): no version, no notes, no changelog. Any branch'
+    required: false
   dry_run:
     description: 'If true, compute and print the next version and release notes, write nothing: no changelog, no notes file. Outputs are set'
     required: false
@@ -28,14 +31,14 @@ outputs:
     description: 'The changelog file as configured (CHANGELOG.md by default), empty if the changelog is disabled: the caller adds it to the release commit'
   channel: # 1) used in 'git notes' to power prerelease flow; 2) used in 'npm publish --tag'
     description: 'Release channel such as latest (for main branch), next (for prerelease) or support (for maintenance)'
+  config:
+    description: 'The effective configuration (all layers merged) as JSON with the keys of .release.yml, ex: fromJSON(steps.release_gen.outputs.config)[''release-gh'']'
   git_tags:
     description: 'Space-separated git tags to create: version and floating versions with tag format applied (v1.2.3 v1.2 v1) + channel'
   notes_tmp_file:
     description: 'Equal to corresponding input, just for convenience'
   prerelease:
     description: 'Whether the release is a prerelease or not'
-  release_gh:
-    description: 'Key release-gh of the configuration (true by default): the caller creates a GitHub release'
   tags:
     description: 'Space-separated artifact tags (S3 path, Docker image tag): bare version and floating versions (1.2.3 1.2 1) + channel'
   version:

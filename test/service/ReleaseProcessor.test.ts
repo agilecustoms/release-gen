@@ -432,17 +432,28 @@ describe('ReleaseProcessor', () => {
     })
   })
 
-  describe('release-gh', () => {
-    it('should be true by default', async () => {
-      const result = await process({ ...OPTIONS, version: '1.2.4' })
+  describe('config output', () => {
+    it('should return the effective configuration as JSON with the keys of .release.yml', async () => {
+      const result = await process({ ...OPTIONS, version: '1.2.4', config: 'release-gh: false\nrules: [{ scope: ui, release: patch }]' })
 
-      expect(result.releaseGh).toBe(true)
+      const config = JSON.parse(result.config)
+      expect(config).toMatchObject({ 'floating-tags': true, 'changelog': false, 'release-gh': false })
+      expect(config['rules']).toEqual([{ scope: 'ui', release: 'patch' }])
+      expect(config['types']['feat']).toEqual({ release: 'minor', section: 'Features' })
+      expect(config).not.toHaveProperty('repositoryUrl')
     })
+  })
 
-    it('should come from the configuration', async () => {
-      const result = await process({ ...OPTIONS, version: '1.2.4', config: 'release-gh: false' })
+  describe('dev-release', () => {
+    it('should return only the configuration, on any branch', async () => {
+      gitClient.getCurrentBranch.mockResolvedValue('feature/x')
 
-      expect(result.releaseGh).toBe(false)
+      const result = await process({ ...OPTIONS, devRelease: true, config: 'release-gh: false' })
+
+      expect(releaseCalculator.run).not.toHaveBeenCalled()
+      expect(JSON.parse(result.config)['release-gh']).toBe(false)
+      expect(result).toMatchObject({ version: '', gitTags: [], tags: [], channel: '', notesTmpFile: '', changelogFile: '' })
+      expect(result.notes).toBe('')
     })
   })
 

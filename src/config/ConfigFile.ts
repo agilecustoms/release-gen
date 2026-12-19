@@ -118,17 +118,8 @@ export function mergeConfig(base: Config, layer: ConfigLayer, source: string): C
 
 /** A configuration (or a layer of it) as `.release.yml` text: the keys it sets, in the order of the schema */
 export function toYaml(config: ConfigLayer): string {
-  const keys: [string, unknown][] = [
-    ['branches', config.branches],
-    ['types', config.types],
-    ['rules', config.rules?.length ? config.rules : undefined],
-    ['breaking', config.breaking],
-    ['tag-format', config.tagFormat],
-    ['floating-tags', config.floatingTags],
-    ['changelog', config.changelog],
-    ['release-gh', config.releaseGh]
-  ]
-  const doc = new Document(Object.fromEntries(keys.filter(([, value]) => value !== undefined)))
+  const keys = toKeys(config).filter(([key, value]) => key !== 'rules' || (value as Rule[]).length > 0)
+  const doc = new Document(Object.fromEntries(keys))
   // a type on one line, as in the documentation: feat: { release: minor, section: Features }
   const types = doc.get('types') as YAMLMap | undefined
   for (const pair of types?.items ?? []) {
@@ -137,6 +128,26 @@ export function toYaml(config: ConfigLayer): string {
     }
   }
   return doc.toString({ lineWidth: 0 })
+}
+
+/** The effective configuration as JSON with the keys of `.release.yml`: the output for agilecustoms/release */
+export function toJson(config: Config): string {
+  return JSON.stringify(Object.fromEntries(toKeys(config)))
+}
+
+/** The keys a configuration (or a layer of it) sets, with the names of `.release.yml`, in the order of the schema */
+function toKeys(config: ConfigLayer): [string, unknown][] {
+  const keys: [string, unknown][] = [
+    ['branches', config.branches],
+    ['types', config.types],
+    ['rules', config.rules],
+    ['breaking', config.breaking],
+    ['tag-format', config.tagFormat],
+    ['floating-tags', config.floatingTags],
+    ['changelog', config.changelog],
+    ['release-gh', config.releaseGh]
+  ]
+  return keys.filter(([, value]) => value !== undefined)
 }
 
 function parseBranch(value: unknown, where: string): BranchSpec {
