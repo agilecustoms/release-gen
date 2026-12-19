@@ -1,5 +1,16 @@
 # Changelog
 
+## [7.0.0-beta.5](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.4...v7.0.0-beta.5) (2026-12-19)
+
+### ⚠ BREAKING CHANGES
+
+* output config (effective configuration as JSON) replaces release_gh, input dev_release
+
+### Features
+
+* output config (effective configuration as JSON) replaces release_gh, input dev_release ([5d177bc](https://github.com/agilecustoms/release-gen/commit/5d177bccd129f8e01bf8827bb9051b75b47ac35f))
+
+
 ## [7.0.0-beta.4](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.3...v7.0.0-beta.4) (2026-12-19)
 
 ### ⚠ BREAKING CHANGES
