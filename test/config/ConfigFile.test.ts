@@ -23,6 +23,7 @@ tag-format: \${version}
 floating-tags: false
 changelog:
   file: HISTORY.md
+release-gh: false
 `, '.release.yml')
 
       expect(layer).toEqual({
@@ -32,7 +33,8 @@ changelog:
         breaking: 'minor',
         tagFormat: '${version}',
         floatingTags: false,
-        changelog: { file: 'HISTORY.md' }
+        changelog: { file: 'HISTORY.md' },
+        releaseGh: false
       })
     })
 
@@ -47,7 +49,8 @@ changelog:
     })
 
     it.each([
-      ['foo: 1', 'config input: unknown key "foo", the keys are: branches, types, rules, breaking, tag-format, floating-tags, changelog'],
+      ['foo: 1', 'config input: unknown key "foo", the keys are: branches, types, rules, breaking, tag-format, floating-tags,'
+      + ' changelog, release-gh'],
       ['branches: main', 'config input: branches: expected a list, got "main"'],
       ['branches: [{ prerelease: beta }]', 'config input: branches[0].name: expected a non-empty string, got nothing'],
       ['branches: [{ name: next, pre: beta }]', 'config input: branches[0]: unknown key "pre", the keys are: name, channel, prerelease, range'],
@@ -61,6 +64,7 @@ changelog:
       ['tag-format: ""', 'config input: tag-format: expected a non-empty string, got ""'],
       ['tag-format: release', 'config input: tag-format: expected a format with ${version}, got "release"'],
       ['floating-tags: yes', 'config input: floating-tags: expected true or false, got "yes"'],
+      ['release-gh: no', 'config input: release-gh: expected true or false, got "no"'],
       ['changelog: CHANGELOG.md', 'config input: changelog: expected a mapping, got "CHANGELOG.md"'],
       ['changelog: { path: x }', 'config input: changelog: unknown key "path", the keys are: file, title'],
       ['- a\n- b', 'config input: expected a mapping, got ["a","b"]'],
@@ -136,6 +140,7 @@ breaking: major
 tag-format: v\${version}
 floating-tags: true
 changelog: false
+release-gh: true
 `)
       expect(toYaml({ ...DEFAULT_CONFIG, rules: [{ scope: 'ui', release: 'patch' }] })).toContain('rules:\n  - scope: ui\n    release: patch\nbreaking')
     })

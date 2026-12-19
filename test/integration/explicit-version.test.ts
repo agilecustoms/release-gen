@@ -106,6 +106,16 @@ describe('explicit-version', () => {
     expect(release.tags).toEqual(['1.2.5', '1.2'])
   })
 
+  it('release-gh', async () => {
+    await checkout('main')
+
+    const defaults: Release = await runReleaseGen({ version: '1.2.4' })
+    const disabled: Release = await runReleaseGen({ version: '1.2.5', config: 'release-gh: false\n' })
+
+    expect(defaults.releaseGh).toBe(true)
+    expect(disabled.releaseGh).toBe(false)
+  })
+
   it('tag-format', async () => {
     await checkout('main')
 

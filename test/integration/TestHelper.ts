@@ -228,6 +228,7 @@ export class TestHelper {
       notes,
       notesTmpFile: outputMap['notes_tmp_file'],
       prerelease: outputMap['prerelease'] === 'true',
+      releaseGh: outputMap['release_gh'] === 'true',
       tags: outputMap['tags']!.split(' '),
       version: outputMap['version']!,
     } as Release

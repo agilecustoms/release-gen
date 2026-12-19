@@ -46,6 +46,8 @@ outputs:
     description: 'Equal to corresponding input, just for convenience'
   prerelease:
     description: 'Whether the release is a prerelease or not'
+  release_gh:
+    description: 'Key release-gh of the configuration (true by default): the caller creates a GitHub release'
   tags:
     description: 'Space-separated artifact tags (S3 path, Docker image tag): bare version and floating versions (1.2.3 1.2 1) + channel'
   version:

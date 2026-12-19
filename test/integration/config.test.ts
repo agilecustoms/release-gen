@@ -60,6 +60,7 @@ floating-tags: false
 
     const error = await TestHelper.expectError(() => helper.runReleaseGen())
 
-    expect(error).toBe('.release.yml: unknown key "tagFormat", the keys are: branches, types, rules, breaking, tag-format, floating-tags, changelog')
+    expect(error).toBe('.release.yml: unknown key "tagFormat", the keys are: branches, types, rules, breaking, tag-format,'
+      + ' floating-tags, changelog, release-gh')
   })
 })

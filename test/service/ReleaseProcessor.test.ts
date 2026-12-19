@@ -409,6 +409,20 @@ describe('ReleaseProcessor', () => {
     })
   })
 
+  describe('release-gh', () => {
+    it('should be true by default', async () => {
+      const result = await process({ ...OPTIONS, version: '1.2.4' })
+
+      expect(result.releaseGh).toBe(true)
+    })
+
+    it('should come from the configuration', async () => {
+      const result = await process({ ...OPTIONS, version: '1.2.4', config: 'release-gh: false' })
+
+      expect(result.releaseGh).toBe(false)
+    })
+  })
+
   describe('explicit version', () => {
     it('should not call release calculator', async () => {
       await process({ ...OPTIONS, version: '2025.08.13' })

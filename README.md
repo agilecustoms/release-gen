@@ -55,6 +55,7 @@ A set input wins over them all
 | `git_tags`       | Space-separated git tags: version, floating versions with tag format (`v1.2.3 v1.2 v1`), channel |
 | `notes_tmp_file` | Same as the input, for convenience                                                               |
 | `prerelease`     | Whether the release is a prerelease                                                              |
+| `release_gh`     | Key `release-gh` (`true` by default): the caller creates a GitHub release                        |
 | `tags`           | Space-separated artifact tags (S3 path, Docker tag): `1.2.3 1.2 1` + channel                     |
 | `version`        | Next version, bare (ex: `1.2.3`), from commits since the last release tag                        |
 

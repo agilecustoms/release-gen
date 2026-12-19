@@ -41,6 +41,7 @@ floating-tags: false
 changelog:
   file: HISTORY.md
   title: ''
+release-gh: false
 `,
     'changelog: false',
     'types: { deps: { release: patch, section: Dependencies } }',
@@ -60,6 +61,7 @@ changelog:
     'tag-format: ""',
     'tag-format: release',
     'floating-tags: yes',
+    'release-gh: yes',
     'changelog: CHANGELOG.md',
     'changelog: { path: x }',
     '- a\n- b',

@@ -42,6 +42,7 @@ export type ReleaseDetails = {
   gitTags: string[]
   notesTmpFile: string
   prerelease: boolean
+  releaseGh: boolean
   tags: string[]
   version: string
 }

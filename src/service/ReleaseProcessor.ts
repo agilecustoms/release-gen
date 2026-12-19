@@ -95,6 +95,7 @@ export class ReleaseProcessor {
       gitTags,
       notesTmpFile,
       prerelease: Boolean(branch.prerelease),
+      releaseGh: config.releaseGh,
       tags,
       version
     }
@@ -140,6 +141,7 @@ export class ReleaseProcessor {
       gitTags,
       notesTmpFile: '',
       prerelease: Boolean(branch.prerelease),
+      releaseGh: config.releaseGh,
       tags,
       version
     }

@@ -6,7 +6,7 @@ import { type Changelog, type CommitTypeLayer, type CommitTypeSpec, type Config,
 
 export const CONFIG_FILE = '.release.yml'
 
-const KEYS = ['branches', 'types', 'rules', 'breaking', 'tag-format', 'floating-tags', 'changelog']
+const KEYS = ['branches', 'types', 'rules', 'breaking', 'tag-format', 'floating-tags', 'changelog', 'release-gh']
 const BRANCH_KEYS = ['name', 'channel', 'prerelease', 'range']
 const TYPE_KEYS = ['release', 'section']
 const RULE_KEYS = ['type', 'scope', 'release']
@@ -63,6 +63,9 @@ export function parseConfig(text: string, source: string): ConfigLayer {
       case 'changelog':
         layer.changelog = parseChangelog(value, where)
         break
+      case 'release-gh':
+        layer.releaseGh = asBoolean(value, where)
+        break
       default:
         throw new ReleaseError(`${source}: unknown key "${key}", the keys are: ${KEYS.join(', ')}`)
     }
@@ -108,7 +111,8 @@ export function mergeConfig(base: Config, layer: ConfigLayer, source: string): C
     breaking: layer.breaking ?? base.breaking,
     tagFormat: layer.tagFormat ?? base.tagFormat,
     floatingTags: layer.floatingTags ?? base.floatingTags,
-    changelog
+    changelog,
+    releaseGh: layer.releaseGh ?? base.releaseGh
   }
 }
 
@@ -121,7 +125,8 @@ export function toYaml(config: ConfigLayer): string {
     ['breaking', config.breaking],
     ['tag-format', config.tagFormat],
     ['floating-tags', config.floatingTags],
-    ['changelog', config.changelog]
+    ['changelog', config.changelog],
+    ['release-gh', config.releaseGh]
   ]
   const doc = new Document(Object.fromEntries(keys.filter(([, value]) => value !== undefined)))
   // a type on one line, as in the documentation: feat: { release: minor, section: Features }
