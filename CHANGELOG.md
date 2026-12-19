@@ -1,5 +1,43 @@
 # Changelog
 
+## [6.0.0](https://github.com/agilecustoms/release-gen/compare/v5.0.17...v6.0.0) (2026-12-19)
+
+### ⚠ BREAKING CHANGES
+
+* release configuration model with the built-in types (feat minor; fix, perf, revert, build, docs, misc patch)
+* own implementation of version and release notes generation, semantic-release removed
+
+### Features
+
+* .release.yml and the config input, merged over the old format and the built-in defaults ([0406a7d](https://github.com/agilecustoms/release-gen/commit/0406a7d3b5771a10affb33efe5744af3a657fe98))
+* deprecation warning prints the old configuration as .release.yml ([191721d](https://github.com/agilecustoms/release-gen/commit/191721d8324e34b54ec5b9ffcbaad9e3d68c86c5))
+* dry_run input and release.schema.json for .release.yml ([4d8c8ca](https://github.com/agilecustoms/release-gen/commit/4d8c8cac60c5986ccf289d3a283e671bda224c5a))
+* own implementation of version and release notes generation, semantic-release removed ([f9ffa1b](https://github.com/agilecustoms/release-gen/commit/f9ffa1baffa36f337bc72544f1cb9458c2a00af2))
+* release configuration model with the built-in types (feat minor; fix, perf, revert, build, docs, misc patch) ([d11d48b](https://github.com/agilecustoms/release-gen/commit/d11d48b38b1ac7b3a2bf2e0398db19154e308035))
+
+### Bug Fixes
+
+* explicit prerelease version (1.2.3-beta.1) gets no floating versions, only the channel tag ([9378708](https://github.com/agilecustoms/release-gen/commit/9378708a01dbf8cc8869e47d4177af00b311ac2c))
+
+### Build System
+
+* .release.yml replaces .releaserc.json, release@beta ([10b5b15](https://github.com/agilecustoms/release-gen/commit/10b5b15e7d6f5159bf9242226831a08cfd17a704))
+* alias createRequire in the esbuild banner, a dependency may import the same name ([7bef346](https://github.com/agilecustoms/release-gen/commit/7bef3461c09419951de9058cd025bd39c2628d76))
+* bundle the action with esbuild into one minified dist/index.js, nothing is installed at runtime ([94003ff](https://github.com/agilecustoms/release-gen/commit/94003ff805f36b3dd8078ca5fd32d5a7a09d08b0))
+* dist includes the new src/release modules (release action commits only tracked files) ([3803536](https://github.com/agilecustoms/release-gen/commit/38035361b713ce9dc8809c6a6ec0f7c18d626c23))
+* Node version in .node-version, workflow reads it via node-version-file ([56dbb75](https://github.com/agilecustoms/release-gen/commit/56dbb7596c2355ffabece6e23b2da74680f35551))
+* release from the next branch too, as prerelease (beta) ([984db16](https://github.com/agilecustoms/release-gen/commit/984db161ce6c7e3ea20ff12258ff6ad11327bc52))
+
+### Documentation
+
+* README and action.yml describe .release.yml, the config and dry_run inputs, the deprecated inputs ([f09e65d](https://github.com/agilecustoms/release-gen/commit/f09e65d78189797a2781d22673a81f5694c74fe6))
+
+### Miscellaneous
+
+* built-in section of build is Build System, the conventional name ([02f1027](https://github.com/agilecustoms/release-gen/commit/02f102754cf93b2dcace1f3dd7ea561a2e3c1096))
+* update dependencies ([a7e0907](https://github.com/agilecustoms/release-gen/commit/a7e0907339ef0956a5812a2a2d87fe042b05246e))
+
+
 ## [6.0.0-beta.11](https://github.com/agilecustoms/release-gen/compare/v6.0.0-beta.10...v6.0.0-beta.11) (2026-12-18)
 
 ### Build System
