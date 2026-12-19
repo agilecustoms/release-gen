@@ -1,5 +1,16 @@
 # Changelog
 
+## [7.0.0-beta.1](https://github.com/agilecustoms/release-gen/compare/v6.0.1-beta.1...v7.0.0-beta.1) (2026-12-19)
+
+### ⚠ BREAKING CHANGES
+
+* .releaserc.json and the inputs release_branches, release_plugins are not read, the configuration is .release.yml
+
+### Features
+
+* .releaserc.json and the inputs release_branches, release_plugins are not read, the configuration is .release.yml ([2ca1cde](https://github.com/agilecustoms/release-gen/commit/2ca1cde3cd9a2185cad3b62ce5449476cc3cc513))
+
+
 ## [6.0.1-beta.1](https://github.com/agilecustoms/release-gen/compare/v6.0.0...v6.0.1-beta.1) (2026-12-19)
 
 ### Build System
