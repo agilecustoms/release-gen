@@ -16,9 +16,9 @@ describe('prerelease-continue', () => {
 
   it('same-prerelease', async () => {
     const branch = 'test-beta'
-    const releaseBranches: BranchSpec[] = ['main', { name: branch, prerelease: 'beta' }]
+    const branches: BranchSpec[] = ['main', { name: branch, prerelease: 'beta' }]
 
-    const release: Release = await runFix(branch, { releaseBranches })
+    const release: Release = await runFix(branch, { branches })
 
     expect(release.version).toBe('4.0.0-beta.2')
     expect(release.channel).toBe('test-beta')
@@ -31,9 +31,9 @@ describe('prerelease-continue', () => {
   // prerelease changed: numbering starts over
   it('prerelease-changed', async () => {
     const branch = 'test-beta'
-    const releaseBranches: BranchSpec[] = ['main', { name: branch, prerelease: 'rc' }]
+    const branches: BranchSpec[] = ['main', { name: branch, prerelease: 'rc' }]
 
-    const release: Release = await runBreaking(branch, { releaseBranches })
+    const release: Release = await runBreaking(branch, { branches })
 
     expect(release.version).toBe('4.0.0-rc.1')
     expect(release.gitTags).toEqual(['v4.0.0-rc.1'])
@@ -42,9 +42,9 @@ describe('prerelease-continue', () => {
   // channel changed w/o prerelease change: the previous prerelease is not found, so beta.1 is generated again
   it('channel-changed', async () => {
     const branch = 'test-beta'
-    const releaseBranches: BranchSpec[] = ['main', { name: branch, prerelease: 'beta', channel: 'next' }]
+    const branches: BranchSpec[] = ['main', { name: branch, prerelease: 'beta', channel: 'next' }]
 
-    const release: Release = await runBreaking(branch, { releaseBranches })
+    const release: Release = await runBreaking(branch, { branches })
 
     expect(release.version).toBe('4.0.0-beta.1')
     expect(release.channel).toBe('next')

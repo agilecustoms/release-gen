@@ -63,50 +63,6 @@ describe('ReleaseProcessor', () => {
 
       await expect(process(options)).rejects.toThrow('Invalid version-bump option: invalid-option. Valid options are: default-minor, default-patch')
     })
-
-    describe('releaseBranches', () => {
-      it('should throw an error if release branches cannot be parsed', async () => {
-        const options = { ...OPTIONS, releaseBranches: 'invalid-json' }
-
-        await expect(process(options)).rejects.toThrow('Failed to parse releaseBranches: invalid-json')
-      })
-
-      it('should convert object in list and fail w/o name', async () => {
-        const options = { ...OPTIONS, releaseBranches: '{}' }
-
-        await expect(process(options)).rejects.toThrow('Release branch name is required: {}')
-      })
-
-      it('should fail on empty branch', async () => {
-        const options = { ...OPTIONS, releaseBranches: '[""]' }
-
-        await expect(process(options)).rejects.toThrow('Release branch can not be empty string')
-      })
-
-      it('should fail if name is not string', async () => {
-        const options = { ...OPTIONS, releaseBranches: '[{"name":123}]' }
-
-        await expect(process(options)).rejects.toThrow('Release branch name must be string: ')
-      })
-
-      it('should fail on empty branch name', async () => {
-        const options = { ...OPTIONS, releaseBranches: '[{"name":" "}]' }
-
-        await expect(process(options)).rejects.toThrow('Release branch name must not be empty: ')
-      })
-
-      it('should fail if release branch is not an object', async () => {
-        const options = { ...OPTIONS, releaseBranches: '[false]' }
-
-        await expect(process(options)).rejects.toThrow('Unsupported release branch type ')
-      })
-    })
-
-    it('should throw an error if release plugins cannot be parsed', async () => {
-      const options = { ...OPTIONS, releasePlugins: 'invalid-json' }
-
-      await expect(process(options)).rejects.toThrow('Failed to parse releasePlugins: invalid-json')
-    })
   })
 
   describe('normal flow', () => {
@@ -116,30 +72,6 @@ describe('ReleaseProcessor', () => {
       } catch {}
 
       expect(releaseCalculator.run).toHaveBeenCalledOnce()
-    })
-
-    it('should pass release branches to release calculator', async () => {
-      const options = { ...OPTIONS, releaseBranches: '["main"]' }
-
-      try {
-        await process(options)
-      } catch {}
-
-      const args = releaseCalculator.run.mock.calls[0]
-      expect(args![0].branches).toEqual(['main'])
-    })
-
-    it('should pass release plugins to release calculator as types', async () => {
-      const plugins = [['@semantic-release/commit-analyzer', { releaseRules: [{ type: 'docs', release: 'minor' }] }]]
-      const options = { ...OPTIONS, releasePlugins: JSON.stringify(plugins) }
-
-      try {
-        await process(options)
-      } catch {}
-
-      const args = releaseCalculator.run.mock.calls[0]
-      expect(args![0].types).toMatchObject({ docs: { release: 'minor' }, feat: { release: 'minor', section: 'Features' } })
-      expect(args![0].types).not.toHaveProperty('misc')
     })
 
     it('should pass the config input to release calculator', async () => {

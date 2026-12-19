@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, afterEach, expect, describe, it } from 'vitest'
-import { type Release, SEMANTIC_RELEASE_PLUGINS, TestHelper } from './TestHelper.js'
+import { type Release, SEMANTIC_RELEASE_CONFIG, TestHelper } from './TestHelper.js'
 
 const helper = new TestHelper('conventionalcommits')
 
@@ -111,7 +111,7 @@ describe('conventionalcommits', () => {
   it('notes-exact-semantic-release', async () => {
     await commitNotesExact()
 
-    const release = await runReleaseGen({ releasePlugins: SEMANTIC_RELEASE_PLUGINS })
+    const release = await runReleaseGen({ config: SEMANTIC_RELEASE_CONFIG })
 
     expect(release.version).toBe('1.0.0')
     expect(TestHelper.normalizeNotes(release.notes)).toBe(`## [1.0.0]({repo}/compare/v0.5.0...v1.0.0) ({date})
@@ -143,7 +143,7 @@ describe('conventionalcommits', () => {
     await checkout('bare-tags') // tag 0.9.0 does not match the default tag format, so there is no previous release
     await commit('fix: only')
 
-    const release = await runReleaseGen({ releasePlugins: SEMANTIC_RELEASE_PLUGINS })
+    const release = await runReleaseGen({ config: SEMANTIC_RELEASE_CONFIG })
 
     expect(release.version).toBe('1.0.0')
     expect(TestHelper.normalizeNotes(release.notes)).toBe(`## 1.0.0 ({date})
@@ -158,32 +158,23 @@ describe('conventionalcommits', () => {
 `)
   })
 
-  // same configuration via release_plugins input: preset defaults to conventionalcommits,
-  // default plugins (github) and unsupported plugins (changelog) are skipped
-  it('release-plugins-input', async () => {
+  // the config input adds a type and renames a section, the other built-in types stay
+  it('config-input', async () => {
     await checkout('int-test050')
+    await commit('deps: bump')
     await commit('misc: minor improvements')
     await commit('fix: bug fix')
-    const releasePlugins = [
-      ['@semantic-release/commit-analyzer', {
-        releaseRules: [{ type: 'misc', release: 'patch' }]
-      }],
-      ['@semantic-release/release-notes-generator', {
-        presetConfig: {
-          types: [
-            { type: 'fix', section: 'Bug Fixes' },
-            { type: 'misc', section: 'Miscellaneous' }
-          ]
-        }
-      }],
-      '@semantic-release/github',
-      '@semantic-release/changelog'
-    ]
+    const config = `
+types:
+  deps: { release: patch, section: Dependencies }
+  misc: { section: Improvements }
+`
 
-    const release = await runReleaseGen({ releasePlugins })
+    const release = await runReleaseGen({ config })
 
     expect(release.version).toBe('0.5.1')
     expect(release.notes).toContain('### Bug Fixes')
-    expect(release.notes).toContain('### Miscellaneous')
+    expect(release.notes).toContain('### Dependencies')
+    expect(release.notes).toContain('### Improvements')
   })
 })

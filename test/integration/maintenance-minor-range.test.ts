@@ -16,9 +16,9 @@ describe('maintenance-minor-range', () => {
   it('name-only', async () => {
     await checkout('1.2.x') // latest tag v1.2.1
     await commit('fix: test')
-    const releaseBranches: BranchSpec[] = ['main', '1.2.x']
+    const branches: BranchSpec[] = ['main', '1.2.x']
 
-    const release: Release = await runReleaseGen({ releaseBranches })
+    const release: Release = await runReleaseGen({ branches })
 
     expect(release.version).toBe('1.2.2')
     expect(release.channel).toBe('1.2.x')
@@ -29,12 +29,12 @@ describe('maintenance-minor-range', () => {
   it('channel-default', async () => {
     await checkout('1.2.x') // latest tag v1.2.1
     await commit('fix: test')
-    const releaseBranches: BranchSpec[] = ['main', {
+    const branches: BranchSpec[] = ['main', {
       name: '1.2.x',
       range: '1.2.x',
     }]
 
-    const release: Release = await runReleaseGen({ releaseBranches })
+    const release: Release = await runReleaseGen({ branches })
 
     expect(release.version).toBe('1.2.2')
     expect(release.channel).toBe('1.2.x')
@@ -45,13 +45,13 @@ describe('maintenance-minor-range', () => {
   it('channel-false', async () => {
     await checkout('1.2.x') // latest tag v1.2.1
     await commit('fix: test')
-    const releaseBranches: BranchSpec[] = ['main', {
+    const branches: BranchSpec[] = ['main', {
       name: '1.2.x',
       range: '1.2.x',
       channel: false
     }]
 
-    const release: Release = await runReleaseGen({ releaseBranches })
+    const release: Release = await runReleaseGen({ branches })
 
     expect(release.version).toBe('1.2.2')
     expect(release.channel).toBe('1.2.x')
@@ -62,13 +62,13 @@ describe('maintenance-minor-range', () => {
   it('channel-branch', async () => {
     await checkout('1.2.x') // latest tag v1.2.1
     await commit('fix: test')
-    const releaseBranches: BranchSpec[] = ['main', {
+    const branches: BranchSpec[] = ['main', {
       name: '1.2.x',
       range: '1.2.x',
       channel: '1.2.x'
     }]
 
-    const release: Release = await runReleaseGen({ releaseBranches })
+    const release: Release = await runReleaseGen({ branches })
 
     expect(release.version).toBe('1.2.2')
     expect(release.channel).toBe('1.2.x')
@@ -79,13 +79,13 @@ describe('maintenance-minor-range', () => {
   it('channel-custom', async () => {
     await checkout('1.2.x') // latest tag v1.2.1
     await commit('fix: test')
-    const releaseBranches: BranchSpec[] = ['main', {
+    const branches: BranchSpec[] = ['main', {
       name: '1.2.x',
       range: '1.2.x',
       channel: 'legacy'
     }]
 
-    const release: Release = await runReleaseGen({ releaseBranches })
+    const release: Release = await runReleaseGen({ branches })
 
     expect(release.version).toBe('1.2.2')
     expect(release.channel).toBe('legacy')

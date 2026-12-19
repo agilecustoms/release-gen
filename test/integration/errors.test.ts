@@ -28,30 +28,31 @@ describe('errors', () => {
     expect(error).toContain('Invalid tag format (tag-format input or key of .release.yml)')
   })
 
-  it('incorrect json configuration', async () => {
+  it('branch without name', async () => {
     const branch = 'int-test050'
 
     const error = await TestHelper.expectError(async () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      await runFix(branch, { releaseBranches: {} as any })
+      await runFix(branch, { branches: {} as any })
     })
-    expect(error).toContain(`Release branch name is required: {}`)
+    expect(error).toBe('config input: branches[0].name: expected a non-empty string, got nothing')
   })
 
   it('branch not in release branches', async () => {
     const error = await TestHelper.expectError(async () => {
-      await runFix('int-test050', { releaseBranches: ['main'] })
+      await runFix('int-test050', { branches: ['main'] })
     })
     expect(error).toBe('Branch "int-test050" not found in branches: ["main"]')
   })
 
-  it('unsupported preset', async () => {
-    const releasePlugins = [['@semantic-release/commit-analyzer', { preset: 'angular' }]]
-
+  // assets/releaserc-present/.releaserc.json: the semantic-release format is not read anymore
+  it('releaserc-present', async () => {
     const error = await TestHelper.expectError(async () => {
-      await runFix('int-test050', { releasePlugins })
+      await runFix('int-test050')
     })
-    expect(error).toBe('Starting from v4 (Feb 1, 2026) only "conventionalcommits" preset supported. Encountered "angular"')
+    expect(error).toBe('.releaserc.json is not read since release-gen 7: move the configuration to .release.yml'
+      + ' (https://github.com/agilecustoms/release/blob/main/docs/configuration.md),'
+      + ' release-gen 6 prints the equivalent .release.yml in its deprecation warning')
   })
 
   it('invalid version bump', async () => {
@@ -61,16 +62,14 @@ describe('errors', () => {
     expect(error).toBe('Invalid version-bump value: "major"')
   })
 
-  // release rules disable 'feat', so even the synthetic commit of version_bump gives no release
+  // 'feat' releases nothing, so even the synthetic commit of version_bump gives no release
   it('version bump gives no release', async () => {
     await helper.checkout('int-test050')
     await helper.commit('test commit')
-    const releasePlugins = [['@semantic-release/commit-analyzer', {
-      releaseRules: [{ type: 'feat', release: false }]
-    }]]
+    const config = 'types:\n  feat: { release: false }\n'
 
     const error = await TestHelper.expectError(async () => {
-      await helper.runReleaseGen({ releasePlugins, versionBump: 'default-minor' })
+      await helper.runReleaseGen({ config, versionBump: 'default-minor' })
     })
 
     expect(error).toContain('Unable to generate new version even with "version-bump"')

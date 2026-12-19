@@ -1,0 +1,13 @@
+types:
+  feat: { release: minor, section: Features }
+  fix: { release: patch, section: Bug Fixes }
+  docs: { release: patch, section: Documentation }
+  misc: { release: patch, section: Miscellaneous }
+  perf: { release: false, section: false }
+  revert: { release: patch, section: false }
+  build: false
+  chore: false
+  refactor: false
+  test: false
+  ci: false
+  style: false

@@ -13,12 +13,12 @@ describe('prerelease-true', () => {
 
   it('channel-default', async () => {
     const branch = 'test-next' // latest tag v3.1.2
-    const releaseBranches: BranchSpec[] = ['main', {
+    const branches: BranchSpec[] = ['main', {
       name: branch,
       prerelease: true
     }]
 
-    const release: Release = await runBreaking(branch, { releaseBranches })
+    const release: Release = await runBreaking(branch, { branches })
 
     expect(release.version).toBe('4.0.0-test-next.1')
     expect(release.channel).toBe('test-next')
@@ -29,13 +29,13 @@ describe('prerelease-true', () => {
 
   it('channel-false', async () => {
     const branch = 'test-next' // latest tag v3.1.2
-    const releaseBranches: BranchSpec[] = ['main', {
+    const branches: BranchSpec[] = ['main', {
       name: branch,
       prerelease: true,
       channel: false
     }]
 
-    const release: Release = await runBreaking(branch, { releaseBranches })
+    const release: Release = await runBreaking(branch, { branches })
 
     expect(release.version).toBe('4.0.0-test-next.1')
     expect(release.channel).toBe('test-next')
@@ -45,13 +45,13 @@ describe('prerelease-true', () => {
 
   it('channel-branch', async () => {
     const branch = 'test-next' // latest tag v3.1.2
-    const releaseBranches: BranchSpec[] = ['main', {
+    const branches: BranchSpec[] = ['main', {
       name: branch,
       prerelease: true,
       channel: branch
     }]
 
-    const release: Release = await runBreaking(branch, { releaseBranches })
+    const release: Release = await runBreaking(branch, { branches })
 
     expect(release.version).toBe('4.0.0-test-next.1')
     expect(release.channel).toBe('test-next')
@@ -61,13 +61,13 @@ describe('prerelease-true', () => {
 
   it('channel-custom', async () => {
     const branch = 'test-next' // latest tag v3.1.2
-    const releaseBranches: BranchSpec[] = ['main', {
+    const branches: BranchSpec[] = ['main', {
       name: branch,
       prerelease: true,
       channel: 'beta'
     }]
 
-    const release: Release = await runBreaking(branch, { releaseBranches })
+    const release: Release = await runBreaking(branch, { branches })
 
     expect(release.version).toBe('4.0.0-test-next.1')
     expect(release.channel).toBe('beta')

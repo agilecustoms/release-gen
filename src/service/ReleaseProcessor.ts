@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises'
 import semver from 'semver'
 import { loadConfig, type RepositoryConfig } from '../config/ConfigLoader.js'
-import { type BranchObject, type PluginSpec, type ReleaseDetails, ReleaseError, type ReleaseOptions, type ReleaseResult } from '../model.js'
+import { type BranchObject, type ReleaseDetails, ReleaseError, type ReleaseOptions, type ReleaseResult } from '../model.js'
 import type { ReleaseCalculator } from '../release/ReleaseCalculator.js'
 import type { ChangelogGenerator } from './ChangelogGenerator.js'
 import type { GitClient } from './GitClient.js'
@@ -27,11 +27,7 @@ export class ReleaseProcessor {
       tagFormat: options.tagFormat,
       floatingTags: options.floatingTags,
       changelogFile: options.changelogFile,
-      changelogTitle: options.changelogTitle,
-      legacy: {
-        branches: options.branches === undefined ? undefined : [options.branches].flat(),
-        plugins: options.plugins as PluginSpec[] | undefined
-      }
+      changelogTitle: options.changelogTitle
     }, originUrl)
 
     if (options.version) {
@@ -121,49 +117,6 @@ export class ReleaseProcessor {
   private validateInputs(options: ReleaseOptions): void {
     if (options.versionBump && !VERSION_BUMP_OPTIONS.includes(options.versionBump)) {
       throw new ReleaseError(`Invalid version-bump option: ${options.versionBump}. Valid options are: ${VERSION_BUMP_OPTIONS.join(', ')}`)
-    }
-
-    if (options.releaseBranches) {
-      let branches
-      try {
-        branches = JSON.parse(options.releaseBranches as string)
-      } catch (cause) {
-        throw new ReleaseError(`Failed to parse releaseBranches: ${options.releaseBranches}`, { cause })
-      }
-      if (!Array.isArray(branches)) {
-        branches = [branches]
-      }
-      for (const spec of branches) {
-        if (typeof spec === 'string') {
-          if (spec.trim() === '') {
-            throw new ReleaseError('Release branch can not be empty string')
-          }
-        } else if (typeof spec === 'object') {
-          const name = spec['name']
-          if (name === undefined) {
-            throw new ReleaseError('Release branch name is required: ' + JSON.stringify(spec))
-          }
-          if (typeof name !== 'string') {
-            throw new ReleaseError('Release branch name must be string: ' + JSON.stringify(spec))
-          }
-          if (name.trim() === '') {
-            throw new ReleaseError('Release branch name must not be empty: ' + JSON.stringify(spec))
-          }
-        } else {
-          throw new ReleaseError('Unsupported release branch type ' + typeof spec)
-        }
-      }
-      options.branches = branches
-    }
-
-    if (options.releasePlugins) {
-      let plugins
-      try {
-        plugins = JSON.parse(options.releasePlugins)
-      } catch (cause) {
-        throw new ReleaseError(`Failed to parse releasePlugins: ${options.releasePlugins}`, { cause })
-      }
-      options.plugins = plugins
     }
   }
 

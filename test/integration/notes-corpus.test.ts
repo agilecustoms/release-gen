@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, afterEach, expect, describe, it } from 'vitest'
-import { SEMANTIC_RELEASE_PLUGINS, TestHelper } from './TestHelper.js'
+import { SEMANTIC_RELEASE_CONFIG, TestHelper } from './TestHelper.js'
 
 const helper = new TestHelper('notes-corpus')
 
@@ -64,7 +64,7 @@ describe('notes-corpus', () => {
   it('semantic-release-defaults', async () => {
     await commitCorpus()
 
-    const release = await runReleaseGen({ releasePlugins: SEMANTIC_RELEASE_PLUGINS })
+    const release = await runReleaseGen({ config: SEMANTIC_RELEASE_CONFIG })
 
     expect(release.version).toBe('1.0.0')
     expect(TestHelper.normalizeNotes(release.notes)).toBe(`## [1.0.0]({repo}/compare/v0.5.0...v1.0.0) ({date})
@@ -123,30 +123,28 @@ second line of note
 `)
   })
 
-  // release rules and sections as agilecustoms repos configure them: docs releases a patch, perf hidden
+  // release rules and sections as agilecustoms repos configured semantic-release: docs releases a patch, perf hidden
   it('custom-config', async () => {
     await commitCorpus()
-    const releasePlugins = [
-      ['@semantic-release/commit-analyzer', {
-        releaseRules: [
-          { type: 'docs', release: 'patch' },
-          { type: 'perf', release: false },
-          { type: 'style', scope: 'css', release: 'patch' }
-        ]
-      }],
-      ['@semantic-release/release-notes-generator', {
-        presetConfig: {
-          types: [
-            { type: 'feat', section: 'Features' },
-            { type: 'fix', section: 'Bug Fixes' },
-            { type: 'docs', section: 'Documentation' },
-            { type: 'perf', section: 'Performance', hidden: true }
-          ]
-        }
-      }]
-    ]
+    const config = `
+types:
+  feat: { release: minor, section: Features }
+  fix: { release: patch, section: Bug Fixes }
+  docs: { release: patch, section: Documentation }
+  perf: { release: false, section: false }
+  revert: { release: patch, section: false }
+  build: false
+  misc: false
+  chore: false
+  refactor: false
+  test: false
+  ci: false
+  style: false
+rules:
+  - { type: style, scope: css, release: patch }
+`
 
-    const release = await runReleaseGen({ releasePlugins })
+    const release = await runReleaseGen({ config })
 
     expect(release.version).toBe('1.0.0')
     expect(TestHelper.normalizeNotes(release.notes)).toBe(`## [1.0.0]({repo}/compare/v0.5.0...v1.0.0) ({date})

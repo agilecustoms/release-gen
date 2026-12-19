@@ -25,12 +25,12 @@ describe('main', () => {
 
   it('channel-false', async () => {
     const branch = 'int-test050' // here 'int-test050' plays a role of 'main' branch
-    const releaseBranches: BranchSpec = {
+    const branches: BranchSpec = {
       name: branch,
       channel: false // same effect as ''
     }
 
-    const release: Release = await runFix(branch, { releaseBranches })
+    const release: Release = await runFix(branch, { branches })
 
     expect(release.version).toBe('0.5.1')
     expect(release.channel).toBe('latest')
@@ -40,12 +40,12 @@ describe('main', () => {
 
   it('channel-branch', async () => {
     const branch = 'int-test050' // here 'int-test050' plays a role of 'main' branch
-    const releaseBranches: BranchSpec = {
+    const branches: BranchSpec = {
       name: branch,
       channel: branch
     }
 
-    const release: Release = await runFix(branch, { releaseBranches })
+    const release: Release = await runFix(branch, { branches })
 
     expect(release.version).toBe('0.5.1')
     expect(release.channel).toBe(branch)
@@ -55,12 +55,12 @@ describe('main', () => {
 
   it('channel-custom', async () => {
     const branch = 'int-test050' // here 'int-test050' plays a role of 'main' branch
-    const releaseBranches: BranchSpec = {
+    const branches: BranchSpec = {
       name: branch,
       channel: 'release'
     }
 
-    const release: Release = await runFix(branch, { releaseBranches })
+    const release: Release = await runFix(branch, { branches })
 
     expect(release.version).toBe('0.5.1')
     expect(release.channel).toBe('release')

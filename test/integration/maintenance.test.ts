@@ -14,11 +14,11 @@ describe('maintenance', () => {
 
   it('patch', async () => {
     const branch = '1.x.x' // latest tag v1.3.0
-    const releaseBranches = ['main',
+    const branches = ['main',
       branch
     ]
 
-    const release: Release = await runFix(branch, { releaseBranches })
+    const release: Release = await runFix(branch, { branches })
 
     expect(release.version).toBe('1.3.1')
     expect(release.channel).toBe(branch)
@@ -28,11 +28,11 @@ describe('maintenance', () => {
 
   it('minor', async () => {
     const branch = '1.x.x' // latest tag v1.3.0
-    const releaseBranches: BranchSpec[] = ['main',
+    const branches: BranchSpec[] = ['main',
       branch
     ]
 
-    const release: Release = await runFeat(branch, { releaseBranches })
+    const release: Release = await runFeat(branch, { branches })
 
     expect(release.version).toBe('1.4.0')
     expect(release.channel).toBe(branch)
@@ -42,13 +42,13 @@ describe('maintenance', () => {
 
   it('channel-branch', async () => {
     const branch = '1.x.x' // latest tag v1.3.0
-    const releaseBranches: BranchSpec[] = ['main', {
+    const branches: BranchSpec[] = ['main', {
       name: '1.x.x',
       range: '1.x.x',
       channel: branch
     }]
 
-    const release: Release = await runFeat(branch, { releaseBranches })
+    const release: Release = await runFeat(branch, { branches })
 
     expect(release.version).toBe('1.4.0')
     expect(release.channel).toBe(branch)
@@ -58,13 +58,13 @@ describe('maintenance', () => {
 
   it('channel-custom', async () => {
     const branch = '1.x.x' // latest tag v1.3.0
-    const releaseBranches: BranchSpec[] = ['main', {
+    const branches: BranchSpec[] = ['main', {
       name: '1.x.x',
       range: '1.x.x',
       channel: 'support'
     }]
 
-    const release: Release = await runFeat(branch, { releaseBranches })
+    const release: Release = await runFeat(branch, { branches })
 
     expect(release.version).toBe('1.4.0')
     expect(release.channel).toBe('support')

@@ -20,9 +20,7 @@ const dryRun: boolean = getInput('dry_run') === 'true'
 const floatingTagsInput = getInput('floating_tags')
 const floatingTags: boolean | undefined = floatingTagsInput === '' ? undefined : floatingTagsInput !== 'false'
 const notesTmpFile: string = getInput('notes_tmp_file')
-const releaseBranches: string = getInput('release_branches')
 const releaseChannel: string | false = getInput('release_channel') === 'false' ? false : getInput('release_channel')
-const releasePlugins: string = getInput('release_plugins')
 const tagFormat: string = getInput('tag_format')
 const version: string = getInput('version')
 const versionBump = getInput('version_bump') as VersionBump
@@ -43,9 +41,7 @@ const options: ReleaseOptions = {
   dryRun,
   floatingTags,
   notesTmpFile,
-  releaseBranches,
   releaseChannel,
-  releasePlugins,
   tagFormat,
   version,
   versionBump

@@ -4,28 +4,39 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { expect, inject, type TestContext } from 'vitest'
 import type { BranchSpec, NextRelease, ReleaseDetails } from '../../src/model.js'
-import { SEMANTIC_RELEASE_TYPES } from '../../src/release/ReleaseConfig.js'
 import { exec } from '../../src/utils.js'
 
 export const TIMEOUT = 120_000 // 2 min
 
-/** The defaults of semantic-release as release_plugins: tests pinned to its exact output pass them */
-export const SEMANTIC_RELEASE_PLUGINS = [
-  ['@semantic-release/release-notes-generator', { presetConfig: { types: SEMANTIC_RELEASE_TYPES } }]
-]
+/** The defaults of semantic-release as `types`: tests pinned to its exact output pass them as the config input */
+export const SEMANTIC_RELEASE_CONFIG = `
+types:
+  feat: { release: minor, section: Features }
+  feature: { release: false, section: Features }
+  fix: { release: patch, section: Bug Fixes }
+  perf: { release: patch, section: Performance Improvements }
+  revert: { release: patch, section: Reverts }
+  docs: { release: false, section: false }
+  style: { release: false, section: false }
+  chore: { release: false, section: false }
+  refactor: { release: false, section: false }
+  test: { release: false, section: false }
+  build: { release: false, section: false }
+  ci: { release: false, section: false }
+  misc: false
+`
 let counter = 0
 
 export type TestOptions = {
+  // the `branches` key of the config input; not set: the checked-out branch; undefined: left to .release.yml / defaults
+  branches?: ReadonlyArray<BranchSpec> | BranchSpec | undefined
   // undefined: disabled, the built-in default would write CHANGELOG.md in every test; null: left to the config layers
   changelogFile?: string | false | null
   changelogTitle?: string
-  config?: string
+  config?: string // YAML in block style (branches, if any, go in front of it)
   dryRun?: boolean
   floatingTags?: boolean
-  // if 'releaseBranches' key is set but null or undefine, then use semantic-release default
-  releaseBranches?: ReadonlyArray<BranchSpec> | BranchSpec | undefined
   releaseChannel?: string
-  releasePlugins?: object
   tagFormat?: string
   version?: string
   versionBump?: string
@@ -138,8 +149,14 @@ export class TestHelper {
     if (opts.changelogTitle) {
       env['INPUT_CHANGELOG_TITLE'] = opts.changelogTitle
     }
-    if (opts.config) {
-      env['INPUT_CONFIG'] = opts.config
+    if (!('branches' in opts)) {
+      opts.branches = [branch]
+    }
+    // branches as a JSON line (valid YAML) over the config text, which is in block style
+    const branches = opts.branches === undefined ? '' : `branches: ${JSON.stringify([opts.branches].flat())}\n`
+    const config = branches + (opts.config ?? '')
+    if (config) {
+      env['INPUT_CONFIG'] = config
     }
     if (opts.dryRun) {
       env['INPUT_DRY_RUN'] = 'true'
@@ -147,17 +164,8 @@ export class TestHelper {
     if (opts.floatingTags !== undefined) {
       env['INPUT_FLOATING_TAGS'] = String(opts.floatingTags)
     }
-    if (!('releaseBranches' in opts)) {
-      opts.releaseBranches = [branch]
-    }
-    if (opts.releaseBranches) {
-      env['INPUT_RELEASE_BRANCHES'] = JSON.stringify(opts.releaseBranches)
-    }
     if (opts.releaseChannel) {
       env['INPUT_RELEASE_CHANNEL'] = opts.releaseChannel
-    }
-    if (opts.releasePlugins) {
-      env['INPUT_RELEASE_PLUGINS'] = JSON.stringify(opts.releasePlugins)
     }
     if (opts.tagFormat) {
       env['INPUT_TAG_FORMAT'] = opts.tagFormat

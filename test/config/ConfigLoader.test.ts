@@ -6,7 +6,7 @@ import { DEFAULT_CONFIG } from '../../src/config/Config.js'
 import { type ConfigInputs, loadConfig } from '../../src/config/ConfigLoader.js'
 
 const ORIGIN = 'https://github.com/my-company/my-repo.git'
-const NO_INPUTS: ConfigInputs = { legacy: {} }
+const NO_INPUTS: ConfigInputs = {}
 
 describe('ConfigLoader', () => {
   let dir: string
@@ -39,47 +39,25 @@ describe('ConfigLoader', () => {
     expect(warnings).toEqual([])
   })
 
-  it('should warn about the old format and print it as .release.yml', async () => {
-    write('.releaserc.json', JSON.stringify({
-      tagFormat: '${version}',
-      plugins: [['@semantic-release/release-notes-generator', { presetConfig: { types: [{ type: 'feat', section: 'New' }, { type: 'docs', hidden: true }] } }]]
-    }))
+  it('should fail on .releaserc.json with a hint', async () => {
+    write('.releaserc.json', '{}')
 
-    await loadConfig(dir, { legacy: { branches: ['master'] }, config: 'breaking: minor' }, ORIGIN)
-
-    expect(warnings).toHaveLength(1)
-    expect(warnings[0]).toMatch(/^Deprecated: .releaserc.json, release_branches input \(semantic-release format\) will not be read/)
-    expect(warnings[0]).toContain(`(merged over the built-in defaults):
-branches:
-  - master
-types:
-  feat: { release: minor, section: New }
-  docs: { release: false, section: false }
-  fix: { release: patch, section: false }
-  perf: { release: patch, section: false }
-  revert: { release: patch, section: false }
-  build: false
-`)
-    expect(warnings[0]).toContain('\n  style: false\ntag-format: ${version}\n')
-    expect(warnings[0]).not.toContain('breaking') // the config input is not part of the old format
+    await expect(loadConfig(dir, NO_INPUTS, ORIGIN)).rejects.toThrow('.releaserc.json is not read since release-gen 7: move the configuration to .release.yml')
   })
 
-  it('should layer: old format, config input, .release.yml, inputs', async () => {
-    write('.releaserc.json', JSON.stringify({ branches: ['master'], tagFormat: 'r${version}' }))
-    write('.release.yml', 'types:\n  feat: { release: major }\nchangelog:\n  file: HISTORY.md\n')
+  it('should layer: config input, .release.yml, inputs', async () => {
+    write('.release.yml', 'branches: [master]\ntypes:\n  feat: { release: major }\nchangelog:\n  file: HISTORY.md\n')
     const inputs: ConfigInputs = {
-      config: 'types:\n  feat: { release: patch }\n  deps: { release: patch, section: Dependencies }\nbreaking: minor\n',
+      config: 'branches: [next]\ntypes:\n  feat: { release: patch }\n  deps: { release: patch, section: Dependencies }\nbreaking: minor\n',
       changelogTitle: '# History',
-      floatingTags: false,
-      legacy: { branches: ['next'] }
+      floatingTags: false
     }
 
     const config = await loadConfig(dir, inputs, ORIGIN)
 
     expect(config).toMatchObject({
-      branches: ['next'], // release_branches input over .releaserc.json
-      tagFormat: 'r${version}', // .releaserc.json, nothing above sets it
-      breaking: 'minor', // config input
+      branches: ['master'], // .release.yml over the config input
+      breaking: 'minor', // config input, nothing above sets it
       floatingTags: false, // input
       changelog: { file: 'HISTORY.md', title: '# History' } // .release.yml and input
     })
@@ -87,10 +65,20 @@ types:
     expect(config.types).toMatchObject({ feat: { release: 'major', section: 'Features' }, deps: { release: 'patch' }, fix: { release: 'patch' } })
   })
 
+  it('should take the repository URL from package.json before the origin', async () => {
+    write('package.json', JSON.stringify({ repository: { url: 'git+https://github.com/my-company/my-repo.git' } }))
+
+    expect((await loadConfig(dir, NO_INPUTS, ORIGIN)).repositoryUrl).toBe('git+https://github.com/my-company/my-repo.git')
+  })
+
+  it('should fail w/o any repository URL', async () => {
+    await expect(loadConfig(dir, NO_INPUTS, '')).rejects.toThrow('Repository URL not found')
+  })
+
   it('should take tag-format and changelog false from the inputs', async () => {
     write('.release.yml', 'tag-format: ${version}\n')
 
-    const config = await loadConfig(dir, { tagFormat: 'r${version}', changelogFile: false, legacy: {} }, ORIGIN)
+    const config = await loadConfig(dir, { tagFormat: 'r${version}', changelogFile: false }, ORIGIN)
 
     expect(config).toMatchObject({ tagFormat: 'r${version}', changelog: false })
   })
@@ -99,8 +87,8 @@ types:
     write('.release.yml', 'tagFormat: x\n')
 
     await expect(loadConfig(dir, NO_INPUTS, ORIGIN)).rejects.toThrow('.release.yml: unknown key "tagFormat"')
-    await expect(loadConfig(dir, { config: 'branches: main', legacy: {} }, ORIGIN)).rejects.toThrow('config input: branches: expected a list')
+    await expect(loadConfig(dir, { config: 'branches: main' }, ORIGIN)).rejects.toThrow('config input: branches: expected a list')
     fs.rmSync(path.join(dir, '.release.yml'))
-    await expect(loadConfig(dir, { config: 'types: { deps: { section: Deps } }', legacy: {} }, ORIGIN)).rejects.toThrow('config input: types.deps.release: required')
+    await expect(loadConfig(dir, { config: 'types: { deps: { section: Deps } }' }, ORIGIN)).rejects.toThrow('config input: types.deps.release: required')
   })
 })

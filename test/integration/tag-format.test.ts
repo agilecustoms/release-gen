@@ -20,8 +20,8 @@ describe('tag-format', () => {
     expect(release.tags).toEqual(['0.9.1', '0.9', '0', 'latest'])
   })
 
-  // tagFormat comes from .releaserc.json (assets/tag-format-releaserc), not from the input
-  it('tag-format-releaserc', async () => {
+  // tag-format comes from .release.yml (assets/tag-format-release-yml), not from the input
+  it('tag-format-release-yml', async () => {
     const release: Release = await runFix('bare-tags')
 
     expect(release.version).toBe('0.9.1')

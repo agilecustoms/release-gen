@@ -46,9 +46,7 @@ of the *release* action: the schema, the built-in defaults and the precedence of
 | `dry_run`          | no       | `false`                  | Compute and print the release, write nothing                    |
 | `floating_tags`    | no       | (config)                 | Release 1.2.4 also releases 1, 1.2 and latest                   |
 | `notes_tmp_file`   | no       | `/tmp/release-gen-notes` | Temporary file for release notes                                |
-| `release_branches` | no       |                          | Deprecated: release branches, semantic-release format (JSON)    |
 | `release_channel`  | no       |                          | Tag that moves on each release, used with `version`             |
-| `release_plugins`  | no       |                          | Deprecated: semantic-release plugins (JSON), see below          |
 | `tag_format`       | no       | (config)                 | Git tag format, applied only to output `git_tags`               |
 | `version`          | no       |                          | Explicit version instead of the one from commits                |
 | `version_bump`     | no       |                          | Bump version w/o conventional commits                           |
@@ -71,8 +69,8 @@ The action computes the next version, and the release notes the way
 [semantic-release](https://github.com/semantic-release/semantic-release) did in dry run,
 with its own code (`src/release/`), no semantic-release at runtime:
 
-1. `ConfigLoader` (`src/config/`) merges the configuration layers, lowest first: built-in defaults, the old format
-   (see below), the `config` input, `.release.yml`, the inputs with the same meaning as a key.
+1. `ConfigLoader` (`src/config/`) merges the configuration layers, lowest first: built-in defaults,
+   the `config` input, `.release.yml`, the inputs with the same meaning as a key.
    The effective configuration is printed as `.release.yml`
 2. `Branches` resolves release branches: branch names are globs matched against the branches of the remote
    (`git ls-remote`), each gets a version range (maintenance `1.x.x`, release `main`/`next`, prerelease)
@@ -83,12 +81,9 @@ with its own code (`src/release/`), no semantic-release at runtime:
    `ReleaseAnalyzer` maps them to patch / minor / major (`types`, `rules`, `breaking`)
 6. `NotesGenerator` renders the release notes as the `conventionalcommits` preset did (sections of `types`)
 
-The old format is still read, with a warning that prints it as `.release.yml`: `.releaserc.json`
-(`branches`, `tagFormat`, `plugins`, `repositoryUrl`) and the inputs `release_branches`, `release_plugins`
-(`ReleaseConfig`). Of the plugins only `@semantic-release/commit-analyzer` (`releaseRules` by type, or by type
-and exact scope) and `@semantic-release/release-notes-generator` (`presetConfig.types`) are converted,
-`@semantic-release/npm` and `@semantic-release/github` are ignored, any other plugin prints a warning.
-The next major version drops the old format
+The semantic-release format is not read since v7: a repository with `.releaserc.json` fails with a hint.
+Release-gen 6 reads it and prints the equivalent `.release.yml` in a deprecation warning, so a migration
+is a run of v6 and a copy of its output
 
 ## Development
 

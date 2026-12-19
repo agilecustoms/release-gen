@@ -21,14 +21,8 @@ inputs:
     description: 'Temporary file to store release notes'
     required: false
     default: /tmp/release-gen-notes
-  release_branches:
-    description: 'Deprecated, use `branches` of `config` / `.release.yml`: release branches in the semantic-release format (JSON)'
-    required: false
   release_channel:
     description: 'Basically a tag that moves on each release, primarily used with with input `version`'
-    required: false
-  release_plugins:
-    description: 'Deprecated, use `types` and `rules` of `config` / `.release.yml`: semantic-release plugins (JSON), commit-analyzer and release-notes-generator options are converted'
     required: false
   tag_format:
     description: 'Git tag format, applied only to output git_tags. Empty: `tag-format` of `config` / `.release.yml`, default v${version}'
