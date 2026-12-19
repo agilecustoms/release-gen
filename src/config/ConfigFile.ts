@@ -6,8 +6,8 @@ import { type Changelog, type CommitTypeLayer, type CommitTypeSpec, type Config,
 
 export const CONFIG_FILE = '.release.yml'
 
-const KEYS = ['branches', 'types', 'rules', 'breaking', 'tag-format', 'floating-tags', 'changelog', 'release-gh',
-  'update-version-in-manifest']
+const KEYS = ['branches', 'types', 'rules', 'breaking', 'tag-format', 'floating-tags', 'changelog', 'dev-branch-prefix',
+  'release-gh', 'update-version-in-manifest']
 const BRANCH_KEYS = ['name', 'channel', 'prerelease', 'range']
 const TYPE_KEYS = ['release', 'section']
 const RULE_KEYS = ['type', 'scope', 'release']
@@ -64,6 +64,9 @@ export function parseConfig(text: string, source: string): ConfigLayer {
       case 'changelog':
         layer.changelog = parseChangelog(value, where)
         break
+      case 'dev-branch-prefix':
+        layer.devBranchPrefix = asString(value, where, true)
+        break
       case 'release-gh':
         layer.releaseGh = asBoolean(value, where)
         break
@@ -116,6 +119,7 @@ export function mergeConfig(base: Config, layer: ConfigLayer, source: string): C
     tagFormat: layer.tagFormat ?? base.tagFormat,
     floatingTags: layer.floatingTags ?? base.floatingTags,
     changelog,
+    devBranchPrefix: layer.devBranchPrefix ?? base.devBranchPrefix,
     releaseGh: layer.releaseGh ?? base.releaseGh,
     updateVersionInManifest: layer.updateVersionInManifest ?? base.updateVersionInManifest
   }
@@ -150,6 +154,7 @@ function toKeys(config: ConfigLayer): [string, unknown][] {
     ['tag-format', config.tagFormat],
     ['floating-tags', config.floatingTags],
     ['changelog', config.changelog],
+    ['dev-branch-prefix', config.devBranchPrefix],
     ['release-gh', config.releaseGh],
     ['update-version-in-manifest', config.updateVersionInManifest]
   ]

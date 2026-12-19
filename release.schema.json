@@ -93,6 +93,10 @@
         }
       ]
     },
+    "dev-branch-prefix": {
+      "description": "A dev-release is allowed only from a branch with this prefix (its artifacts are deleted by it), default feature/, empty for any branch",
+      "type": "string"
+    },
     "release-gh": {
       "description": "Create a GitHub release with the release notes, default true",
       "type": "boolean"

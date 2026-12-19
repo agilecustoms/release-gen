@@ -23,6 +23,7 @@ tag-format: \${version}
 floating-tags: false
 changelog:
   file: HISTORY.md
+dev-branch-prefix: dev/
 release-gh: false
 update-version-in-manifest: false
 `, '.release.yml')
@@ -35,6 +36,7 @@ update-version-in-manifest: false
         tagFormat: '${version}',
         floatingTags: false,
         changelog: { file: 'HISTORY.md' },
+        devBranchPrefix: 'dev/',
         releaseGh: false,
         updateVersionInManifest: false
       })
@@ -52,7 +54,7 @@ update-version-in-manifest: false
 
     it.each([
       ['foo: 1', 'config input: unknown key "foo", the keys are: branches, types, rules, breaking, tag-format, floating-tags,'
-      + ' changelog, release-gh, update-version-in-manifest'],
+      + ' changelog, dev-branch-prefix, release-gh, update-version-in-manifest'],
       ['branches: main', 'config input: branches: expected a list, got "main"'],
       ['branches: [{ prerelease: beta }]', 'config input: branches[0].name: expected a non-empty string, got nothing'],
       ['branches: [{ name: next, pre: beta }]', 'config input: branches[0]: unknown key "pre", the keys are: name, channel, prerelease, range'],
@@ -66,6 +68,7 @@ update-version-in-manifest: false
       ['tag-format: ""', 'config input: tag-format: expected a non-empty string, got ""'],
       ['tag-format: release', 'config input: tag-format: expected a format with ${version}, got "release"'],
       ['floating-tags: yes', 'config input: floating-tags: expected true or false, got "yes"'],
+      ['dev-branch-prefix: 1', 'config input: dev-branch-prefix: expected a non-empty string, got 1'],
       ['release-gh: no', 'config input: release-gh: expected true or false, got "no"'],
       ['update-version-in-manifest: 1', 'config input: update-version-in-manifest: expected true or false, got 1'],
       ['changelog: CHANGELOG.md', 'config input: changelog: expected a mapping, got "CHANGELOG.md"'],
@@ -132,8 +135,8 @@ update-version-in-manifest: false
     it('should give every key with the names of .release.yml, empty rules included', () => {
       const json = JSON.parse(toJson(DEFAULT_CONFIG))
 
-      expect(Object.keys(json)).toEqual(['branches', 'types', 'rules', 'breaking', 'tag-format', 'floating-tags', 'changelog', 'release-gh',
-        'update-version-in-manifest'])
+      expect(Object.keys(json)).toEqual(['branches', 'types', 'rules', 'breaking', 'tag-format', 'floating-tags', 'changelog', 'dev-branch-prefix',
+        'release-gh', 'update-version-in-manifest'])
       expect(json['rules']).toEqual([])
       expect(json['changelog']).toEqual({ file: 'CHANGELOG.md', title: '# Changelog' })
     })
@@ -154,6 +157,7 @@ breaking: major
 tag-format: v\${version}
 floating-tags: true
 changelog: false
+dev-branch-prefix: feature/
 release-gh: true
 update-version-in-manifest: true
 `)

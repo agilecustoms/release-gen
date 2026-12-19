@@ -29,6 +29,7 @@ export type Config = {
   floatingTags: boolean
   changelog: Changelog | false
   // read by agilecustoms/release from the config output, not by release-gen
+  devBranchPrefix: string // empty: any branch
   releaseGh: boolean
   updateVersionInManifest: boolean
 }
@@ -77,6 +78,7 @@ export const DEFAULT_CONFIG: Config = {
   tagFormat: 'v${version}',
   floatingTags: true,
   changelog: DEFAULT_CHANGELOG,
+  devBranchPrefix: 'feature/',
   releaseGh: true,
   updateVersionInManifest: true
 }
