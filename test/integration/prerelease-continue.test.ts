@@ -39,16 +39,16 @@ describe('prerelease-continue', () => {
     expect(release.gitTags).toEqual(['v4.0.0-rc.1'])
   })
 
-  // channel changed w/o prerelease change: the previous prerelease is not found, so beta.1 is generated again
+  // channel changed w/o prerelease change: the previous prerelease is not found, so beta.1 is generated again,
+  // its tag exists: the release fails before anything is published (release-test Z04)
   it('channel-changed', async () => {
     const branch = 'test-beta'
     const branches: BranchSpec[] = ['main', { name: branch, prerelease: 'beta', channel: 'next' }]
 
-    const release: Release = await runBreaking(branch, { branches })
+    const error = await TestHelper.expectError(async () => {
+      await runBreaking(branch, { branches })
+    })
 
-    expect(release.version).toBe('4.0.0-beta.1')
-    expect(release.channel).toBe('next')
-    expect(release.gitTags).toEqual(['v4.0.0-beta.1', 'next'])
-    expect(release.tags).toEqual(['4.0.0-beta.1', 'next'])
+    expect(error).toContain('Git tag v4.0.0-beta.1 already exists')
   })
 })

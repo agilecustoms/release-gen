@@ -75,9 +75,22 @@ export class ReleaseCalculator {
     }
     const gitTag = makeTag(config.tagFormat, version)
     console.log(`The next release version is ${version}`)
+    await this.checkNotReleased(gitTag)
     const context = { version, previousTag: lastRelease?.gitTag, currentTag: gitTag, location }
     const notes = bumped ? '' : generateNotes(parsed, context, config.types)
     return { version, gitTag, notes, channel: branch.channel ?? null, branch: branchSpec }
+  }
+
+  /**
+   * The version tag can exist out of the branch history: a prerelease branch whose channel changed
+   * (`beta.1` again), a tag pushed by hand. Without this check the release would publish artifacts over it
+   */
+  private async checkNotReleased(gitTag: string): Promise<void> {
+    const commit = await this.git.getTagCommit(gitTag)
+    if (commit) {
+      throw new ReleaseError(`Git tag ${gitTag} already exists (commit ${commit.slice(0, 7)}), it is not in the history of this branch or its channel. `
+        + 'Was the channel of the branch changed w/o changing prerelease? Nothing was released')
+    }
   }
 
   private async checkTagFormat(tagFormat: string): Promise<void> {

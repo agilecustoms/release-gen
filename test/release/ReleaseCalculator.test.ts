@@ -11,6 +11,7 @@ const git = {
   fetchNotes: vi.fn(),
   getTagNoteLines: vi.fn(),
   getTags: vi.fn(),
+  getTagCommit: vi.fn(),
   getCommits: vi.fn()
 }
 
@@ -62,6 +63,13 @@ describe('ReleaseCalculator', () => {
 
     expect(result).toMatchObject({ version: '1.3.0' })
     expect(result && result.notes).toContain('* x')
+  })
+
+  it('should fail when the git tag of the next version already exists (release-test Z04)', async () => {
+    git.getTagCommit.mockResolvedValue('5fcd5a0e1234567890abcdef1234567890abcdef')
+
+    await expect(calculator.run(CONFIG, 'main')).rejects.toThrow('Git tag v1.2.1 already exists (commit 5fcd5a0)')
+    expect(git.getTagCommit).toHaveBeenCalledWith('v1.2.1')
   })
 
   it('should fail on a tag format w/o version or with an invalid tag name', async () => {

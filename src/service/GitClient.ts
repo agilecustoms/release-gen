@@ -50,6 +50,11 @@ export class GitClient {
     await this.fetch(['--', repositoryUrl, '+refs/notes/*:refs/notes/*']).catch(() => undefined)
   }
 
+  /** Commit of a tag, undefined if there is no such tag. All remote tags are fetched with the release branches */
+  public async getTagCommit(tag: string): Promise<string | undefined> {
+    return this.git('rev-parse', '-q', '--verify', `refs/tags/${tag}^{commit}`).catch(() => undefined)
+  }
+
   public async getTags(branch: string): Promise<string[]> {
     const out = await this.git('tag', '--merged', branch)
     return out.split('\n').map(tag => tag.trim()).filter(Boolean)
