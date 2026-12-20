@@ -46,8 +46,7 @@ try {
   result = await releaseProcessor.process(options)
 } catch (e) {
   if (e instanceof ReleaseError) {
-    const message = (e as Error).message
-    core.setFailed(message)
+    core.setFailed(e.message)
   } else {
     console.error('An unexpected error occurred during the release process: ', e)
     core.setFailed('An unexpected error occurred during the release process. Please check the logs for more details')
