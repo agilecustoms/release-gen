@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises'
+import path from 'node:path'
 
 export class ChangelogGenerator {
   public async generate(file: string, notes: string, title?: string): Promise<void> {
@@ -10,6 +11,8 @@ export class ChangelogGenerator {
       if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
     }
 
+    // a new file can be in a new directory (docs/CHANGELOG.md)
+    await fs.mkdir(path.dirname(file), { recursive: true })
     // write a file effectively: write several strings, avoid concatenation
     await using stream = await fs.open(file, 'w')
     if (title) {

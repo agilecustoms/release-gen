@@ -1,4 +1,6 @@
 import fs from 'fs'
+import os from 'os'
+import path from 'path'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { ChangelogGenerator } from '../../src/service/ChangelogGenerator.js'
 
@@ -262,6 +264,20 @@ describe('ChangelogGenerator', () => {
 
       expectChangelog(`# [0.1.0] Minor\n\nfooter`)
     })
+  })
+
+  // release-test G04
+  it('should create the directory of a new changelog', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'changelog-'))
+    try {
+      const file = path.join(dir, 'docs', 'release notes', 'CHANGELOG.md')
+
+      await changelogGenerator.generate(file, minor('0.1.0'))
+
+      expect(fs.readFileSync(file, 'utf8')).toBe(minor('0.1.0'))
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true })
+    }
   })
 
   afterAll(() => {
