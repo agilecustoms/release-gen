@@ -2,7 +2,7 @@ import fs from 'node:fs/promises'
 import semver from 'semver'
 import { toJson } from '../config/ConfigFile.js'
 import { loadConfig, type RepositoryConfig } from '../config/ConfigLoader.js'
-import { type BranchObject, type ReleaseDetails, ReleaseError, type ReleaseOptions, type ReleaseResult } from '../model.js'
+import { type BranchObject, type ReleaseDetails, ReleaseError, type ReleaseOptions, type ReleaseResult, type ReleaseType } from '../model.js'
 import { expandPlaceholders, findBranchSpec } from '../release/Branches.js'
 import type { ReleaseCalculator } from '../release/ReleaseCalculator.js'
 import type { ChangelogGenerator } from './ChangelogGenerator.js'
@@ -10,7 +10,8 @@ import type { GitClient } from './GitClient.js'
 
 const MAINTENANCE_BRANCH = /\d+\.x\.x/
 const MINOR_MAINTENANCE_BRANCH = /\d+\.\d+\.x/
-const VERSION_BUMP_OPTIONS = ['default-minor', 'default-patch']
+const VERSION_BUMP_TYPES: Record<string, ReleaseType> = { 'default-minor': 'minor', 'default-patch': 'patch' }
+const VERSION_BUMP_OPTIONS = Object.keys(VERSION_BUMP_TYPES)
 
 export class ReleaseProcessor {
   constructor(
@@ -33,30 +34,17 @@ export class ReleaseProcessor {
       return this.explicitVersion(options, config, currentBranch)
     }
 
-    let result: ReleaseResult = await this.releaseCalculator.run(config, currentBranch)
+    // version-bump: the release type when no commit calls for a release, such a release has no notes
+    const defaultType = options.versionBump ? VERSION_BUMP_TYPES[options.versionBump] : undefined
+    const result: ReleaseResult = await this.releaseCalculator.run(config, currentBranch, defaultType)
+    if (!result) {
+      throw new ReleaseError('Unable to generate new version, please check PR commits\' messages (or aggregated message if used sqush commits)')
+    }
 
     let notesTmpFile = options.notesTmpFile
-    let notes: string | undefined = undefined
-    if (result) {
-      notes = result.notes
-      if (!result.notes) {
-        throw new ReleaseError('No release notes found in the next release. This is unexpected')
-      }
-    } else { // no commits that call for a release: not an error
-      if (!options.versionBump) {
-        throw new ReleaseError('Unable to generate new version, please check PR commits\' messages (or aggregated message if used sqush commits)')
-      }
-
-      const commitType = options.versionBump === 'default-minor' ? 'feat' : 'fix'
-      await this.gitClient.commit(commitType) // not in 'try': if it fails, there is no commit to revert
-      try {
-        result = await this.releaseCalculator.run(config, currentBranch)
-        if (!result) {
-          throw new ReleaseError('Unable to generate new version even with "version-bump", could be present that doesn\'t respect feat: prefix')
-        }
-      } finally {
-        await this.gitClient.revert()
-      }
+    const notes = result.notes || undefined
+    if (!notes && !defaultType) {
+      throw new ReleaseError('No release notes found in the next release. This is unexpected')
     }
 
     if (options.dryRun) {

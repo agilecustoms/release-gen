@@ -1,6 +1,4 @@
 import { execFile as execFileCallback } from 'node:child_process'
-import fs from 'node:fs/promises'
-import path from 'node:path'
 import util from 'node:util'
 
 const execFile = util.promisify(execFileCallback)
@@ -15,16 +13,6 @@ export type GitCommit = {
 /** Git operations on the released repository (cwd). Network calls take the repository URL explicitly */
 export class GitClient {
   constructor(private readonly cwd: string) {}
-
-  public async commit(type: string): Promise<void> {
-    await fs.writeFile(path.join(this.cwd, 'release-gen'), '')
-    await this.git('add', 'release-gen')
-    await this.git('commit', '-m', `${type}: synthetic`)
-  }
-
-  public async revert(): Promise<void> {
-    await this.git('reset', '--hard', 'HEAD~1')
-  }
 
   public async getCurrentBranch(): Promise<string> {
     return this.git('rev-parse', '--abbrev-ref', 'HEAD')

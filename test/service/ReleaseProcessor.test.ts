@@ -16,11 +16,9 @@ const changelogGenerator = {
 } as ChangelogGenerator & { generate: Mock }
 
 const gitClient = {
-  commit: vi.fn(),
-  revert: vi.fn(),
   getCurrentBranch: vi.fn(),
   getOriginUrl: vi.fn()
-} as GitClient & { commit: Mock, revert: Mock, getCurrentBranch: Mock, getOriginUrl: Mock }
+} as GitClient & { getCurrentBranch: Mock, getOriginUrl: Mock }
 
 // keys of the configuration as options for brevity, passed to the processor in the config input
 type TestOptions = ReleaseOptions & {
@@ -401,33 +399,25 @@ describe('ReleaseProcessor', () => {
   })
 
   describe('version_bump', () => {
-    it('should call release calculator 2 times if first attempt return false', async () => {
-      releaseCalculator.run.mockResolvedValue(false)
+    it.each([
+      ['default-minor', 'minor'],
+      ['default-patch', 'patch']
+    ])('should pass %s to the calculator as the default release type %s', async (versionBump, type) => {
+      releaseCalculator.run.mockResolvedValue({ version: '1.0.0', gitTag: 'v1.0.0', notes: '', branch: { name: 'main' } })
 
-      try {
-        await process({ ...OPTIONS, versionBump: 'default-minor' })
-      } catch {}
+      await process({ ...OPTIONS, versionBump: versionBump as ReleaseOptions['versionBump'] })
 
-      expect(gitClient.commit).toHaveBeenCalled()
-      expect(releaseCalculator.run).toHaveBeenCalledTimes(2)
-      expect(gitClient.revert).toHaveBeenCalled()
+      expect(releaseCalculator.run).toHaveBeenCalledTimes(1)
+      expect(releaseCalculator.run.mock.calls[0]![2]).toBe(type)
     })
 
-    it('should throw an error if unable to generate minor version', async () => {
-      releaseCalculator.run.mockResolvedValue(false)
-
-      await expect(process({ ...OPTIONS, versionBump: 'default-minor' })).rejects.toThrow('Unable to generate new version even with "version-bump", could be present that doesn\'t respect feat: prefix')
-    })
-
-    it('should return empty release notes', async () => {
-      releaseCalculator.run.mockResolvedValueOnce(false)
-      releaseCalculator.run.mockResolvedValueOnce({
-        version: '1.0.0', gitTag: 'v1.0.0', notes: 'Release notes2',
-        branch: { name: 'main' }
-      })
+    it('should return no release notes for a release by version-bump', async () => {
+      releaseCalculator.run.mockResolvedValue({ version: '1.0.0', gitTag: 'v1.0.0', notes: '', branch: { name: 'main' } })
 
       const result = await process({ ...OPTIONS, versionBump: 'default-patch' })
 
+      expect(result.version).toBe('1.0.0')
+      expect(result.notesTmpFile).toBe('')
       expect(result.notes).toBe('')
     })
   })

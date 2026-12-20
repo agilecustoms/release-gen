@@ -61,20 +61,4 @@ describe('errors', () => {
     })
     expect(error).toBe('Invalid version-bump value: "major"')
   })
-
-  // 'feat' releases nothing, so even the synthetic commit of version_bump gives no release
-  it('version bump gives no release', async () => {
-    await helper.checkout('int-test050')
-    await helper.commit('test commit')
-    const config = 'types:\n  feat: { release: false }\n'
-
-    const error = await TestHelper.expectError(async () => {
-      await helper.runReleaseGen({ config, versionBump: 'default-minor' })
-    })
-
-    expect(error).toContain('Unable to generate new version even with "version-bump"')
-    // the synthetic commit is reverted
-    expect(await helper.git('log -1 --format=%s')).toBe('test commit')
-    expect(await helper.git('status --porcelain')).toBe('')
-  })
 })

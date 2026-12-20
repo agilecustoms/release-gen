@@ -14,7 +14,11 @@ import { findLastRelease, nextVersion } from './VersionCalculator.js'
 export class ReleaseCalculator {
   constructor(private readonly git: GitClient) {}
 
-  public async run(config: RepositoryConfig, currentBranch: string): Promise<ReleaseResult> {
+  /**
+   * `defaultType` (version-bump) is the release type when no commit calls for a release:
+   * then the release has no notes (empty string)
+   */
+  public async run(config: RepositoryConfig, currentBranch: string, defaultType?: ReleaseType): Promise<ReleaseResult> {
     await this.checkTagFormat(config.tagFormat)
     findBranchSpec(config.branches, currentBranch) // fails early with a clear message for a non-release branch
 
@@ -56,6 +60,11 @@ export class ReleaseCalculator {
       type = higherReleaseType(type, commitRelease)
     }
     console.log(`Analysis of ${commits.length} commits complete: ${type || 'no'} release`)
+    const bumped = !type && defaultType !== undefined
+    if (bumped) {
+      console.log(`No commit calls for a release, version-bump: ${defaultType} release`)
+      type = defaultType
+    }
     if (!type) {
       return false
     }
@@ -67,7 +76,7 @@ export class ReleaseCalculator {
     const gitTag = makeTag(config.tagFormat, version)
     console.log(`The next release version is ${version}`)
     const context = { version, previousTag: lastRelease?.gitTag, currentTag: gitTag, location }
-    const notes = generateNotes(parsed, context, config.types)
+    const notes = bumped ? '' : generateNotes(parsed, context, config.types)
     return { version, gitTag, notes, channel: branch.channel ?? null, branch: branchSpec }
   }
 

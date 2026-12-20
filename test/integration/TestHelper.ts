@@ -38,6 +38,8 @@ export type TestOptions = {
   devRelease?: boolean
   dryRun?: boolean
   floatingTags?: boolean
+  // a runner w/o git identity (GitHub-hosted): any git commit of release-gen fails with "empty ident name"
+  noGitIdentity?: boolean
   tagFormat?: string
   version?: string
   versionBump?: string
@@ -178,6 +180,10 @@ export class TestHelper {
     }
     if (opts.versionBump) {
       env['INPUT_VERSION_BUMP'] = opts.versionBump
+    }
+    if (opts.noGitIdentity) {
+      env['GIT_AUTHOR_NAME'] = ''
+      env['GIT_COMMITTER_NAME'] = ''
     }
     const notesTmpFile = `/tmp/release-gen-notes-${Math.random().toString(36).slice(2)}`
     env['INPUT_NOTES_TMP_FILE'] = notesTmpFile

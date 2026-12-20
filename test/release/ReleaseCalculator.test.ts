@@ -49,6 +49,21 @@ describe('ReleaseCalculator', () => {
     expect(await calculator.run(CONFIG, 'main')).toBe(false)
   })
 
+  it('should release the default type (version-bump) w/o notes when no commit calls for a release', async () => {
+    git.getCommits.mockResolvedValue([commit('foo: x')])
+
+    expect(await calculator.run(CONFIG, 'main', 'minor')).toMatchObject({ version: '1.3.0', gitTag: 'v1.3.0', notes: '' })
+  })
+
+  it('should ignore the default type (version-bump) when a commit calls for a release', async () => {
+    git.getCommits.mockResolvedValue([commit('feat: x')])
+
+    const result = await calculator.run(CONFIG, 'main', 'patch')
+
+    expect(result).toMatchObject({ version: '1.3.0' })
+    expect(result && result.notes).toContain('* x')
+  })
+
   it('should fail on a tag format w/o version or with an invalid tag name', async () => {
     const error = 'Invalid tag format (key tag-format of the configuration)'
     await expect(calculator.run({ ...CONFIG, tagFormat: 'blah' }, 'main')).rejects.toThrow(error)
