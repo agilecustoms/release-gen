@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hasOneVersionPlaceholder, makeTag, parseTagNotes, parseTags } from '../../src/release/Tags.js'
+import { hasOneVersionPlaceholder, isVersionTag, makeTag, parseTagNotes, parseTags } from '../../src/release/Tags.js'
 
 describe('Tags', () => {
   it('should make a tag from the format', () => {
@@ -11,6 +11,15 @@ describe('Tags', () => {
     expect(hasOneVersionPlaceholder('v${version}')).toBe(true)
     expect(hasOneVersionPlaceholder('blah')).toBe(false)
     expect(hasOneVersionPlaceholder('${version}-${version}')).toBe(false)
+  })
+
+  it('should tell a version tag in the format from other tags', () => {
+    expect(isVersionTag('v1.2.3', 'v${version}')).toBe(true)
+    expect(isVersionTag('v2.0.0-beta.1', 'v${version}')).toBe(true)
+    expect(isVersionTag('1.2.3', '${version}')).toBe(true)
+    expect(isVersionTag('1.2.3', 'v${version}')).toBe(false)
+    expect(isVersionTag('v1', 'v${version}')).toBe(false)
+    expect(isVersionTag('beta', 'v${version}')).toBe(false)
   })
 
   describe('parseTags', () => {

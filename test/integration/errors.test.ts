@@ -38,6 +38,14 @@ describe('errors', () => {
     expect(error).toBe('config input: branches[0].name: expected a non-empty string, got nothing')
   })
 
+  it('channel is a version tag', async () => {
+    const error = await TestHelper.expectError(async () => {
+      await runFix('int-test050', { branches: [{ name: 'int-test050', channel: 'v1.2.3' }] })
+    })
+    expect(error).toBe('The channel "v1.2.3" of branch int-test050 is a version tag (tag-format v${version}),'
+      + ' the channel tag would move it: rename the channel (key branches of the configuration)')
+  })
+
   it('branch not in release branches', async () => {
     const error = await TestHelper.expectError(async () => {
       await runFix('int-test050', { branches: ['main'] })

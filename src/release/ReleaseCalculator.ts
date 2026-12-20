@@ -7,7 +7,7 @@ import { CommitParser } from './CommitParser.js'
 import { generateNotes } from './NotesGenerator.js'
 import { analyzeCommit, filterReverted, higherReleaseType } from './ReleaseAnalyzer.js'
 import { getReferenceActions, parseRepositoryUrl, toAuthUrl } from './RepositoryUrl.js'
-import { hasOneVersionPlaceholder, makeTag, parseTagNotes, parseTags } from './Tags.js'
+import { hasOneVersionPlaceholder, isVersionTag, makeTag, parseTagNotes, parseTags } from './Tags.js'
 import { findLastRelease, nextVersion } from './VersionCalculator.js'
 
 /** Next version and release notes from the commits since the last release tag, like semantic-release in dry run */
@@ -40,6 +40,11 @@ export class ReleaseCalculator {
       withTags.push({ ...branch, tags })
     }
     const branch = normalizeBranches(withTags).find(b => b.name === currentBranch)!
+    // the release action moves the channel tag to each release: it would take a release tag away from its version
+    if (branch.channel && isVersionTag(branch.channel, config.tagFormat)) {
+      throw new ReleaseError(`The channel "${branch.channel}" of branch ${branch.name} is a version tag`
+        + ` (tag-format ${config.tagFormat}), the channel tag would move it: rename the channel (key branches of the configuration)`)
+    }
 
     const lastRelease = findLastRelease(branch)
     if (lastRelease) {

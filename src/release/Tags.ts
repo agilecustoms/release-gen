@@ -17,6 +17,11 @@ export function hasOneVersionPlaceholder(tagFormat: string): boolean {
   return tagFormat.split(VERSION_PLACEHOLDER).length === 2
 }
 
+/** A tag that is a version in the tag format, ex: `v1.2.3` for `v${version}` */
+export function isVersionTag(tag: string, tagFormat: string): boolean {
+  return parseTags([tag], tagFormat, new Map()).length > 0
+}
+
 /** Tags of a branch that are versions in the tag format, with their channels */
 export function parseTags(tags: string[], tagFormat: string, channelsByTag: Map<string, (string | null)[]>): Tag[] {
   const [prefix, suffix] = tagFormat.split(VERSION_PLACEHOLDER) as [string, string]

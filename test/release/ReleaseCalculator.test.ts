@@ -31,6 +31,7 @@ describe('ReleaseCalculator', () => {
     git.getRemoteBranches.mockResolvedValue(['main', 'feature'])
     git.getTagNoteLines.mockResolvedValue([' (tag: v1.2.0)\t{"channels":[null]}'])
     git.getTags.mockResolvedValue(['v1.0.0', 'v1.2.0', 'latest'])
+    git.getTagCommit.mockResolvedValue(undefined)
     git.getCommits.mockResolvedValue([commit('fix: null pointer\n\nCloses #12')])
   })
 
@@ -70,6 +71,21 @@ describe('ReleaseCalculator', () => {
 
     await expect(calculator.run(CONFIG, 'main')).rejects.toThrow('Git tag v1.2.1 already exists (commit 5fcd5a0)')
     expect(git.getTagCommit).toHaveBeenCalledWith('v1.2.1')
+  })
+
+  it('should fail when the channel of the branch is a version tag (release-test X05)', async () => {
+    const config = { ...CONFIG, branches: [{ name: 'main', channel: 'v1.2.3' }] }
+
+    await expect(calculator.run(config, 'main')).rejects.toThrow('The channel "v1.2.3" of branch main is a version tag'
+      + ' (tag-format v${version}), the channel tag would move it: rename the channel (key branches of the configuration)')
+    expect(git.getCommits).not.toHaveBeenCalled()
+  })
+
+  it('should release to a channel that is not a version tag in the tag format', async () => {
+    const config = { ...CONFIG, branches: [{ name: 'main', channel: 'v1.2.3' }], tagFormat: 'release-${version}' }
+    git.getTags.mockResolvedValue(['release-1.2.0'])
+
+    expect(await calculator.run(config, 'main')).toMatchObject({ gitTag: 'release-1.2.1', channel: 'v1.2.3' })
   })
 
   it('should fail on a tag format w/o version or with an invalid tag name', async () => {
