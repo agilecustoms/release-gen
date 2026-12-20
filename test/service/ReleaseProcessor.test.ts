@@ -86,6 +86,35 @@ describe('ReleaseProcessor', () => {
     })
   })
 
+  describe('git state', () => {
+    // release-test A17
+    it('should explain a missing checkout', async () => {
+      gitClient.getCurrentBranch.mockRejectedValue(Object.assign(new Error('Command failed'), { stderr: 'fatal: not a git repository (or any of the parent directories): .git\n' }))
+
+      await expect(process()).rejects.toThrow('/nonexistent is not a git repository: run actions/checkout before agilecustoms/release')
+    })
+
+    it('should rethrow other git errors', async () => {
+      gitClient.getCurrentBranch.mockRejectedValue(new Error('spawn git ENOENT'))
+
+      await expect(process()).rejects.toThrow('spawn git ENOENT')
+    })
+
+    // release-test A19: workflow_dispatch on a tag
+    it('should explain a detached HEAD', async () => {
+      gitClient.getCurrentBranch.mockResolvedValue('HEAD')
+
+      await expect(process()).rejects.toThrow('The workflow runs on a tag or a commit (detached HEAD)')
+      await expect(process({ ...OPTIONS, version: '1.2.3' })).rejects.toThrow('detached HEAD')
+    })
+
+    it('should allow a dev-release on a detached HEAD (config only)', async () => {
+      gitClient.getCurrentBranch.mockResolvedValue('HEAD')
+
+      expect((await process({ ...OPTIONS, devRelease: true })).version).toBe('')
+    })
+  })
+
   describe('normal flow', () => {
     it('should call release calculator', async () => {
       try {

@@ -23,12 +23,20 @@ export class ReleaseProcessor {
   public async process(options: ReleaseOptions): Promise<ReleaseDetails> {
     this.validateInputs(options)
 
-    const currentBranch = await this.gitClient.getCurrentBranch()
+    const currentBranch = await this.gitClient.getCurrentBranch().catch((err: unknown) => {
+      if (String((err as { stderr?: string }).stderr).includes('not a git repository')) {
+        throw new ReleaseError(`${options.cwd} is not a git repository: run actions/checkout before agilecustoms/release`, err)
+      }
+      throw err
+    })
     const originUrl = await this.gitClient.getOriginUrl()
     const config = await loadConfig(options.cwd, options.config, originUrl)
 
     if (options.devRelease) {
       return this.devRelease(config)
+    }
+    if (currentBranch === 'HEAD') {
+      throw new ReleaseError('The workflow runs on a tag or a commit (detached HEAD), a release needs a release branch (see key branches of the configuration)')
     }
     if (options.version) {
       return this.explicitVersion(options, config, currentBranch)
