@@ -1,5 +1,12 @@
 # Changelog
 
+## [7.0.0-beta.10](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.9...v7.0.0-beta.10) (2026-12-20)
+
+### Bug Fixes
+
+* fail before publishing if the git tag of the next version already exists ([20a0284](https://github.com/agilecustoms/release-gen/commit/20a028445455bb5c891ccd3ea1ff953c3345f7d1))
+
+
 ## [7.0.0-beta.9](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.8...v7.0.0-beta.9) (2026-12-20)
 
 ### Bug Fixes
