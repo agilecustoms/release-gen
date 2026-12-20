@@ -1,5 +1,12 @@
 # Changelog
 
+## [7.0.0-beta.12](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.11...v7.0.0-beta.12) (2026-12-20)
+
+### Bug Fixes
+
+* clear errors for a missing checkout and a run on a tag (detached HEAD) ([021d04d](https://github.com/agilecustoms/release-gen/commit/021d04d810c8c11d8593ca39755196f7ea80939c))
+
+
 ## [7.0.0-beta.11](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.10...v7.0.0-beta.11) (2026-12-20)
 
 ### Bug Fixes
