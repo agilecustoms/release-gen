@@ -1,5 +1,12 @@
 # Changelog
 
+## [7.0.0-beta.11](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.10...v7.0.0-beta.11) (2026-12-20)
+
+### Bug Fixes
+
+* create the directory of a new changelog file (docs/CHANGELOG.md) ([e34cf3a](https://github.com/agilecustoms/release-gen/commit/e34cf3afe29737f1a58db4d526739b87dbcf73b6))
+
+
 ## [7.0.0-beta.10](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.9...v7.0.0-beta.10) (2026-12-20)
 
 ### Bug Fixes
