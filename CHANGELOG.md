@@ -1,5 +1,12 @@
 # Changelog
 
+## [7.0.0-beta.14](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.13...v7.0.0-beta.14) (2026-12-20)
+
+### Miscellaneous
+
+* remove a redundant error cast ([8acc87f](https://github.com/agilecustoms/release-gen/commit/8acc87fe0c38de43dc01eaf26e9b54afc1b75f56))
+
+
 ## [7.0.0-beta.13](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.12...v7.0.0-beta.13) (2026-12-20)
 
 ### Bug Fixes
