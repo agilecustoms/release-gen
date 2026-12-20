@@ -1,5 +1,12 @@
 # Changelog
 
+## [7.0.0-beta.9](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.8...v7.0.0-beta.9) (2026-12-20)
+
+### Bug Fixes
+
+* version-bump w/o a git commit, it failed on runners w/o git identity ([4caf403](https://github.com/agilecustoms/release-gen/commit/4caf40332408921c66c7364dbea14ae96f90dcb5))
+
+
 ## [7.0.0-beta.8](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.7...v7.0.0-beta.8) (2026-12-19)
 
 ### Miscellaneous
