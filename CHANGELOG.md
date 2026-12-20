@@ -1,5 +1,12 @@
 # Changelog
 
+## [7.0.0-beta.13](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.12...v7.0.0-beta.13) (2026-12-20)
+
+### Bug Fixes
+
+* reject a channel that is a version tag, its channel tag moved the release tag ([654494a](https://github.com/agilecustoms/release-gen/commit/654494a4fd135ec588431bd2e7da2229403e734a))
+
+
 ## [7.0.0-beta.12](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.11...v7.0.0-beta.12) (2026-12-20)
 
 ### Bug Fixes
