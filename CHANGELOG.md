@@ -1,5 +1,13 @@
 # Changelog
 
+## [7.0.0-beta.15](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.14...v7.0.0-beta.15) (2026-12-21)
+
+### Build System
+
+* lefthook.yml maps changed files to lint and test targets ([e4b8144](https://github.com/agilecustoms/release-gen/commit/e4b81445f64a59e3ead4dc36ae4ff2b1ee0b73ac))
+* lint target renamed to lint-app [skip ci] ([3dbec48](https://github.com/agilecustoms/release-gen/commit/3dbec4855e0348751ac9dc14b18aba8e2648bac7))
+
+
 ## [7.0.0-beta.14](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.13...v7.0.0-beta.14) (2026-12-20)
 
 ### Miscellaneous
