@@ -1,2 +1,2 @@
 #!/bin/sh
-exec make lint-app
+exec lefthook run lint
