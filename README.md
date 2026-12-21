@@ -77,7 +77,7 @@ is a run of v6 and a copy of its output
 
 ## Development
 
-`make lint test-app test-it build`, all targets are in [Makefile](Makefile).
+`make lint-app test-app test-it build`, all targets are in [Makefile](Makefile).
 `dist/` is built by CI in the release commit: roll back local changes in `dist/` before committing
 
 ## License
