@@ -11,7 +11,7 @@ describe('tag-format', () => {
 
   const runFix = helper.runFix.bind(helper)
 
-  it('tag-format-input', async () => {
+  it('tag-format-config-input', async () => {
     const release: Release = await runFix('bare-tags', { tagFormat: '${version}' })
 
     expect(release.version).toBe('0.9.1')
@@ -20,8 +20,8 @@ describe('tag-format', () => {
     expect(release.tags).toEqual(['0.9.1', '0.9', '0', 'latest'])
   })
 
-  // tagFormat comes from .releaserc.json (assets/tag-format-releaserc), not from the input
-  it('tag-format-releaserc', async () => {
+  // tag-format comes from .release.yml (assets/tag-format-release-yml), not from the config input
+  it('tag-format-release-yml', async () => {
     const release: Release = await runFix('bare-tags')
 
     expect(release.version).toBe('0.9.1')
@@ -29,7 +29,7 @@ describe('tag-format', () => {
     expect(release.tags).toEqual(['0.9.1', '0.9', '0', 'latest'])
   })
 
-  // the format is taken from the input, the existing v0.5.0 tag is not recognized: first release
+  // the format is taken from the config input, the existing v0.5.0 tag is not recognized: first release
   it('tag-format-no-matching-tags', async () => {
     const release: Release = await runFix('int-test050', { tagFormat: 'release-${version}' })
 

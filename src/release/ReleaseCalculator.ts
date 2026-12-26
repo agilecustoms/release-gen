@@ -7,14 +7,18 @@ import { CommitParser } from './CommitParser.js'
 import { generateNotes } from './NotesGenerator.js'
 import { analyzeCommit, filterReverted, higherReleaseType } from './ReleaseAnalyzer.js'
 import { getReferenceActions, parseRepositoryUrl, toAuthUrl } from './RepositoryUrl.js'
-import { hasOneVersionPlaceholder, makeTag, parseTagNotes, parseTags } from './Tags.js'
+import { hasOneVersionPlaceholder, isVersionTag, makeTag, parseTagNotes, parseTags } from './Tags.js'
 import { findLastRelease, nextVersion } from './VersionCalculator.js'
 
 /** Next version and release notes from the commits since the last release tag, like semantic-release in dry run */
 export class ReleaseCalculator {
   constructor(private readonly git: GitClient) {}
 
-  public async run(config: RepositoryConfig, currentBranch: string): Promise<ReleaseResult> {
+  /**
+   * `defaultType` (version-bump) is the release type when no commit calls for a release:
+   * then the release has no notes (empty string)
+   */
+  public async run(config: RepositoryConfig, currentBranch: string, defaultType?: ReleaseType): Promise<ReleaseResult> {
     await this.checkTagFormat(config.tagFormat)
     findBranchSpec(config.branches, currentBranch) // fails early with a clear message for a non-release branch
 
@@ -36,6 +40,11 @@ export class ReleaseCalculator {
       withTags.push({ ...branch, tags })
     }
     const branch = normalizeBranches(withTags).find(b => b.name === currentBranch)!
+    // the release action moves the channel tag to each release: it would take a release tag away from its version
+    if (branch.channel && isVersionTag(branch.channel, config.tagFormat)) {
+      throw new ReleaseError(`The channel "${branch.channel}" of branch ${branch.name} is a version tag`
+        + ` (tag-format ${config.tagFormat}), the channel tag would move it: rename the channel (key branches of the configuration)`)
+    }
 
     const lastRelease = findLastRelease(branch)
     if (lastRelease) {
@@ -56,6 +65,11 @@ export class ReleaseCalculator {
       type = higherReleaseType(type, commitRelease)
     }
     console.log(`Analysis of ${commits.length} commits complete: ${type || 'no'} release`)
+    const bumped = !type && defaultType !== undefined
+    if (bumped) {
+      console.log(`No commit calls for a release, version-bump: ${defaultType} release`)
+      type = defaultType
+    }
     if (!type) {
       return false
     }
@@ -66,15 +80,28 @@ export class ReleaseCalculator {
     }
     const gitTag = makeTag(config.tagFormat, version)
     console.log(`The next release version is ${version}`)
+    await this.checkNotReleased(gitTag)
     const context = { version, previousTag: lastRelease?.gitTag, currentTag: gitTag, location }
-    const notes = generateNotes(parsed, context, config.types)
+    const notes = bumped ? '' : generateNotes(parsed, context, config.types)
     return { version, gitTag, notes, channel: branch.channel ?? null, branch: branchSpec }
+  }
+
+  /**
+   * The version tag can exist out of the branch history: a prerelease branch whose channel changed
+   * (`beta.1` again), a tag pushed by hand. Without this check the release would publish artifacts over it
+   */
+  private async checkNotReleased(gitTag: string): Promise<void> {
+    const commit = await this.git.getTagCommit(gitTag)
+    if (commit) {
+      throw new ReleaseError(`Git tag ${gitTag} already exists (commit ${commit.slice(0, 7)}), it is not in the history of this branch or its channel. `
+        + 'Was the channel of the branch changed w/o changing prerelease? Nothing was released')
+    }
   }
 
   private async checkTagFormat(tagFormat: string): Promise<void> {
     const valid = hasOneVersionPlaceholder(tagFormat) && await this.git.isValidTagName(makeTag(tagFormat, '0.0.0'))
     if (!valid) {
-      throw new ReleaseError('Invalid tag format (tag-format input or key of .release.yml)')
+      throw new ReleaseError('Invalid tag format (key tag-format of the configuration)')
     }
   }
 }

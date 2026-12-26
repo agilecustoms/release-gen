@@ -20,6 +20,7 @@ describe('changelog', () => {
     const release: Release = await runFix('int-test050', { changelogFile: CHANGELOG, changelogTitle: TITLE })
 
     const changelog = await readFile(CHANGELOG)
+    expect(release.changelogFile).toBe(CHANGELOG)
     expect(changelog).toBe(`${TITLE}\n\n${release.notes.trim()}`)
     expect(changelog).toContain('## [0.5.1]')
     expect(changelog).toContain('### Bug Fixes')

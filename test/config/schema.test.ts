@@ -41,6 +41,9 @@ floating-tags: false
 changelog:
   file: HISTORY.md
   title: ''
+dev-branch-prefix: ''
+release-gh: false
+update-version-in-manifest: false
 `,
     'changelog: false',
     'types: { deps: { release: patch, section: Dependencies } }',
@@ -60,6 +63,9 @@ changelog:
     'tag-format: ""',
     'tag-format: release',
     'floating-tags: yes',
+    'dev-branch-prefix: 1',
+    'release-gh: yes',
+    'update-version-in-manifest: 1',
     'changelog: CHANGELOG.md',
     'changelog: { path: x }',
     '- a\n- b',

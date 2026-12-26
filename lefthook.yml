@@ -1,0 +1,46 @@
+# Changed files -> make targets: runs only the targets whose files changed (repo-standards rule 010).
+# lint: run by .githooks/pre-commit and by AI agents, test: by AI agents only
+no_auto_install: true # 'lefthook install' would replace .githooks/pre-commit
+
+lint:
+  # 'lint' is not a git hook name, so lefthook has no staged files list of its own
+  files: &changed-files git diff --name-only HEAD; git ls-files --others --exclude-standard
+  commands:
+    # whole project: a change in one module can break types in another, deps change types too
+    lint-app:
+      glob: ["*.ts", "*.mjs", "package.json", "package-lock.json", ".node-version", "tsconfig*.json"]
+      run: make lint-app
+
+test:
+  files: *changed-files
+  commands:
+    # each: code (src/), its own tests (projects in vitest.config.ts), test config, deps, Node version, TS config,
+    # the test commands (Makefile)
+    # unit: release.schema.json is checked by test/config/schema.test.ts
+    test-app:
+      glob:
+        - "src/**"
+        - "test/config/**"
+        - "test/service/**"
+        - "test/release/**"
+        - "release.schema.json"
+        - "vitest.config.ts"
+        - "package.json"
+        - "package-lock.json"
+        - ".node-version"
+        - "tsconfig*.json"
+        - "Makefile"
+      run: make test-app
+    # integration: bundles src/ with esbuild.mjs (as CI builds dist/), runs it in git sandboxes
+    test-it:
+      glob:
+        - "src/**"
+        - "test/integration/**"
+        - "esbuild.mjs"
+        - "vitest.config.ts"
+        - "package.json"
+        - "package-lock.json"
+        - ".node-version"
+        - "tsconfig*.json"
+        - "Makefile"
+      run: make test-it

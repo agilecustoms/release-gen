@@ -1,5 +1,134 @@
 # Changelog
 
+## [7.0.0-beta.15](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.14...v7.0.0-beta.15) (2026-12-21)
+
+### Build System
+
+* lefthook.yml maps changed files to lint and test targets ([e4b8144](https://github.com/agilecustoms/release-gen/commit/e4b81445f64a59e3ead4dc36ae4ff2b1ee0b73ac))
+* lint target renamed to lint-app [skip ci] ([3dbec48](https://github.com/agilecustoms/release-gen/commit/3dbec4855e0348751ac9dc14b18aba8e2648bac7))
+
+
+## [7.0.0-beta.14](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.13...v7.0.0-beta.14) (2026-12-20)
+
+### Miscellaneous
+
+* remove a redundant error cast ([8acc87f](https://github.com/agilecustoms/release-gen/commit/8acc87fe0c38de43dc01eaf26e9b54afc1b75f56))
+
+
+## [7.0.0-beta.13](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.12...v7.0.0-beta.13) (2026-12-20)
+
+### Bug Fixes
+
+* reject a channel that is a version tag, its channel tag moved the release tag ([654494a](https://github.com/agilecustoms/release-gen/commit/654494a4fd135ec588431bd2e7da2229403e734a))
+
+
+## [7.0.0-beta.12](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.11...v7.0.0-beta.12) (2026-12-20)
+
+### Bug Fixes
+
+* clear errors for a missing checkout and a run on a tag (detached HEAD) ([021d04d](https://github.com/agilecustoms/release-gen/commit/021d04d810c8c11d8593ca39755196f7ea80939c))
+
+
+## [7.0.0-beta.11](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.10...v7.0.0-beta.11) (2026-12-20)
+
+### Bug Fixes
+
+* create the directory of a new changelog file (docs/CHANGELOG.md) ([e34cf3a](https://github.com/agilecustoms/release-gen/commit/e34cf3afe29737f1a58db4d526739b87dbcf73b6))
+
+
+## [7.0.0-beta.10](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.9...v7.0.0-beta.10) (2026-12-20)
+
+### Bug Fixes
+
+* fail before publishing if the git tag of the next version already exists ([20a0284](https://github.com/agilecustoms/release-gen/commit/20a028445455bb5c891ccd3ea1ff953c3345f7d1))
+
+
+## [7.0.0-beta.9](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.8...v7.0.0-beta.9) (2026-12-20)
+
+### Bug Fixes
+
+* version-bump w/o a git commit, it failed on runners w/o git identity ([4caf403](https://github.com/agilecustoms/release-gen/commit/4caf40332408921c66c7364dbea14ae96f90dcb5))
+
+
+## [7.0.0-beta.8](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.7...v7.0.0-beta.8) (2026-12-19)
+
+### Miscellaneous
+
+* release@beta to test release v7 ([2a5d2f1](https://github.com/agilecustoms/release-gen/commit/2a5d2f14c505c8077776ee1f0cc8e24754dca8d1))
+
+
+## [7.0.0-beta.7](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.6...v7.0.0-beta.7) (2026-12-19)
+
+### Features
+
+* dev-branch-prefix key of the configuration ([a286921](https://github.com/agilecustoms/release-gen/commit/a286921f083edb7c577b91314708bf30a72871c9))
+
+
+## [7.0.0-beta.6](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.5...v7.0.0-beta.6) (2026-12-19)
+
+### Features
+
+* update-version-in-manifest key of the configuration ([9021a0d](https://github.com/agilecustoms/release-gen/commit/9021a0d2158e9732da48c5aafbd5916727104545))
+
+
+## [7.0.0-beta.5](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.4...v7.0.0-beta.5) (2026-12-19)
+
+### ⚠ BREAKING CHANGES
+
+* output config (effective configuration as JSON) replaces release_gh, input dev_release
+
+### Features
+
+* output config (effective configuration as JSON) replaces release_gh, input dev_release ([5d177bc](https://github.com/agilecustoms/release-gen/commit/5d177bccd129f8e01bf8827bb9051b75b47ac35f))
+
+
+## [7.0.0-beta.4](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.3...v7.0.0-beta.4) (2026-12-19)
+
+### ⚠ BREAKING CHANGES
+
+* inputs tag_format, floating_tags, changelog_file, changelog_title removed, set the keys in config
+
+### Features
+
+* inputs tag_format, floating_tags, changelog_file, changelog_title removed, set the keys in config ([8d5ad52](https://github.com/agilecustoms/release-gen/commit/8d5ad522b57dc1298be537e40267e4040ef4b2d8))
+
+
+## [7.0.0-beta.3](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.2...v7.0.0-beta.3) (2026-12-19)
+
+### Features
+
+* release-gh key of the configuration and output release_gh ([9eb6394](https://github.com/agilecustoms/release-gen/commit/9eb63946f05113978446ea9ef52c86bf1b992bd7))
+
+
+## [7.0.0-beta.2](https://github.com/agilecustoms/release-gen/compare/v7.0.0-beta.1...v7.0.0-beta.2) (2026-12-19)
+
+### ⚠ BREAKING CHANGES
+
+* release_channel input removed, an explicit version takes the channel of its branch in branches; output changelog_file
+
+### Features
+
+* release_channel input removed, an explicit version takes the channel of its branch in branches; output changelog_file ([23f3595](https://github.com/agilecustoms/release-gen/commit/23f3595b31c8a255c5e611d22c45329bf2d8845b))
+
+
+## [7.0.0-beta.1](https://github.com/agilecustoms/release-gen/compare/v6.0.1-beta.1...v7.0.0-beta.1) (2026-12-19)
+
+### ⚠ BREAKING CHANGES
+
+* .releaserc.json and the inputs release_branches, release_plugins are not read, the configuration is .release.yml
+
+### Features
+
+* .releaserc.json and the inputs release_branches, release_plugins are not read, the configuration is .release.yml ([2ca1cde](https://github.com/agilecustoms/release-gen/commit/2ca1cde3cd9a2185cad3b62ce5449476cc3cc513))
+
+
+## [6.0.1-beta.1](https://github.com/agilecustoms/release-gen/compare/v6.0.0...v6.0.1-beta.1) (2026-12-19)
+
+### Build System
+
+* release@v6 instead of the beta channel ([4523dd0](https://github.com/agilecustoms/release-gen/commit/4523dd0c448e4e8b0f094e0de107a9171944b04c))
+
+
 ## [6.0.0](https://github.com/agilecustoms/release-gen/compare/v5.0.17...v6.0.0) (2026-12-19)
 
 ### ⚠ BREAKING CHANGES

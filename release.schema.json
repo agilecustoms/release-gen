@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://raw.githubusercontent.com/agilecustoms/release-gen/main/release.schema.json",
   "title": "Release configuration (.release.yml)",
-  "description": "Release branches, commit types, tag format and changelog of a repository released by agilecustoms/release. Keys not set are taken from the layers below: the config input of the action, then the built-in defaults. See https://github.com/agilecustoms/release/blob/main/docs/configuration.md",
+  "description": "Release branches, commit types, tag format, changelog and release steps of a repository released by agilecustoms/release. Keys not set are taken from the layers below: the config input of the action, then the built-in defaults. See https://github.com/agilecustoms/release/blob/main/docs/configuration.md",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -92,6 +92,18 @@
           }
         }
       ]
+    },
+    "dev-branch-prefix": {
+      "description": "A dev-release is allowed only from a branch with this prefix (its artifacts are deleted by it), default feature/, empty for any branch",
+      "type": "string"
+    },
+    "release-gh": {
+      "description": "Create a GitHub release with the release notes, default true",
+      "type": "boolean"
+    },
+    "update-version-in-manifest": {
+      "description": "Update the version in pom.xml, package.json, pyproject.toml (and uv.lock), default true",
+      "type": "boolean"
     }
   },
   "$defs": {

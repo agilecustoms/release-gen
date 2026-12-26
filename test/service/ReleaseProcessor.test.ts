@@ -16,27 +16,48 @@ const changelogGenerator = {
 } as ChangelogGenerator & { generate: Mock }
 
 const gitClient = {
-  commit: vi.fn(),
-  revert: vi.fn(),
   getCurrentBranch: vi.fn(),
   getOriginUrl: vi.fn()
-} as GitClient & { commit: Mock, revert: Mock, getCurrentBranch: Mock, getOriginUrl: Mock }
+} as GitClient & { getCurrentBranch: Mock, getOriginUrl: Mock }
 
-const OPTIONS = {
+// keys of the configuration as options for brevity, passed to the processor in the config input
+type TestOptions = ReleaseOptions & {
+  changelogFile?: string | false
+  changelogTitle?: string
+  floatingTags?: boolean
+  tagFormat?: string
+}
+
+function toReleaseOptions(testOptions: TestOptions): ReleaseOptions {
+  const { changelogFile, changelogTitle, floatingTags, tagFormat, ...options } = testOptions
+  const keys = options.config ? [options.config.trimEnd()] : []
+  if (changelogFile === false) {
+    keys.push('changelog: false')
+  } else if (changelogFile || changelogTitle) {
+    keys.push(`changelog: ${JSON.stringify({ file: changelogFile, title: changelogTitle })}`)
+  }
+  if (floatingTags !== undefined) {
+    keys.push(`floating-tags: ${floatingTags}`)
+  }
+  if (tagFormat) {
+    keys.push(`tag-format: ${JSON.stringify(tagFormat)}`)
+  }
+  return { ...options, config: keys.join('\n') }
+}
+
+const OPTIONS: TestOptions = {
   changelogFile: false,
   cwd: '/nonexistent',
-  floatingTags: true,
-  notesTmpFile: '/tmp/release-gen-notes',
-  tagFormat: 'v${version}'
-} as ReleaseOptions
+  notesTmpFile: '/tmp/release-gen-notes'
+}
 
 type Result = ReleaseDetails & { notes: string }
 
 describe('ReleaseProcessor', () => {
   const processor = new ReleaseProcessor(releaseCalculator, changelogGenerator, gitClient)
-  async function process(options: ReleaseOptions = OPTIONS): Promise<Result> {
+  async function process(testOptions: TestOptions = OPTIONS): Promise<Result> {
     const notesTmpFile = `/tmp/release-gen-notes-${Math.random().toString(36).slice(2)}`
-    options.notesTmpFile = notesTmpFile
+    const options = toReleaseOptions({ ...testOptions, notesTmpFile })
     try {
       const res = await processor.process(options)
       const notes = fs.existsSync(notesTmpFile) ? fs.readFileSync(notesTmpFile).toString() : ''
@@ -63,49 +84,34 @@ describe('ReleaseProcessor', () => {
 
       await expect(process(options)).rejects.toThrow('Invalid version-bump option: invalid-option. Valid options are: default-minor, default-patch')
     })
+  })
 
-    describe('releaseBranches', () => {
-      it('should throw an error if release branches cannot be parsed', async () => {
-        const options = { ...OPTIONS, releaseBranches: 'invalid-json' }
+  describe('git state', () => {
+    // release-test A17
+    it('should explain a missing checkout', async () => {
+      gitClient.getCurrentBranch.mockRejectedValue(Object.assign(new Error('Command failed'), { stderr: 'fatal: not a git repository (or any of the parent directories): .git\n' }))
 
-        await expect(process(options)).rejects.toThrow('Failed to parse releaseBranches: invalid-json')
-      })
-
-      it('should convert object in list and fail w/o name', async () => {
-        const options = { ...OPTIONS, releaseBranches: '{}' }
-
-        await expect(process(options)).rejects.toThrow('Release branch name is required: {}')
-      })
-
-      it('should fail on empty branch', async () => {
-        const options = { ...OPTIONS, releaseBranches: '[""]' }
-
-        await expect(process(options)).rejects.toThrow('Release branch can not be empty string')
-      })
-
-      it('should fail if name is not string', async () => {
-        const options = { ...OPTIONS, releaseBranches: '[{"name":123}]' }
-
-        await expect(process(options)).rejects.toThrow('Release branch name must be string: ')
-      })
-
-      it('should fail on empty branch name', async () => {
-        const options = { ...OPTIONS, releaseBranches: '[{"name":" "}]' }
-
-        await expect(process(options)).rejects.toThrow('Release branch name must not be empty: ')
-      })
-
-      it('should fail if release branch is not an object', async () => {
-        const options = { ...OPTIONS, releaseBranches: '[false]' }
-
-        await expect(process(options)).rejects.toThrow('Unsupported release branch type ')
-      })
+      await expect(process()).rejects.toThrow('/nonexistent is not a git repository: run actions/checkout before agilecustoms/release')
     })
 
-    it('should throw an error if release plugins cannot be parsed', async () => {
-      const options = { ...OPTIONS, releasePlugins: 'invalid-json' }
+    it('should rethrow other git errors', async () => {
+      gitClient.getCurrentBranch.mockRejectedValue(new Error('spawn git ENOENT'))
 
-      await expect(process(options)).rejects.toThrow('Failed to parse releasePlugins: invalid-json')
+      await expect(process()).rejects.toThrow('spawn git ENOENT')
+    })
+
+    // release-test A19: workflow_dispatch on a tag
+    it('should explain a detached HEAD', async () => {
+      gitClient.getCurrentBranch.mockResolvedValue('HEAD')
+
+      await expect(process()).rejects.toThrow('The workflow runs on a tag or a commit (detached HEAD)')
+      await expect(process({ ...OPTIONS, version: '1.2.3' })).rejects.toThrow('detached HEAD')
+    })
+
+    it('should allow a dev-release on a detached HEAD (config only)', async () => {
+      gitClient.getCurrentBranch.mockResolvedValue('HEAD')
+
+      expect((await process({ ...OPTIONS, devRelease: true })).version).toBe('')
     })
   })
 
@@ -116,30 +122,6 @@ describe('ReleaseProcessor', () => {
       } catch {}
 
       expect(releaseCalculator.run).toHaveBeenCalledOnce()
-    })
-
-    it('should pass release branches to release calculator', async () => {
-      const options = { ...OPTIONS, releaseBranches: '["main"]' }
-
-      try {
-        await process(options)
-      } catch {}
-
-      const args = releaseCalculator.run.mock.calls[0]
-      expect(args![0].branches).toEqual(['main'])
-    })
-
-    it('should pass release plugins to release calculator as types', async () => {
-      const plugins = [['@semantic-release/commit-analyzer', { releaseRules: [{ type: 'docs', release: 'minor' }] }]]
-      const options = { ...OPTIONS, releasePlugins: JSON.stringify(plugins) }
-
-      try {
-        await process(options)
-      } catch {}
-
-      const args = releaseCalculator.run.mock.calls[0]
-      expect(args![0].types).toMatchObject({ docs: { release: 'minor' }, feat: { release: 'minor', section: 'Features' } })
-      expect(args![0].types).not.toHaveProperty('misc')
     })
 
     it('should pass the config input to release calculator', async () => {
@@ -173,9 +155,10 @@ describe('ReleaseProcessor', () => {
         branch: { name: 'main' }
       })
 
-      await process(options)
+      const result = await process(options)
 
       expect(changelogGenerator.generate).toHaveBeenCalledWith('CHANGELOG.md', 'Release notes', '# Changelog')
+      expect(result.changelogFile).toBe('CHANGELOG.md')
     })
 
     it('should write nothing in dry run, outputs are set', async () => {
@@ -200,9 +183,10 @@ describe('ReleaseProcessor', () => {
         branch: { name: 'main' }
       })
 
-      await process()
+      const result = await process()
 
       expect(changelogGenerator.generate).not.toHaveBeenCalled()
+      expect(result.changelogFile).toBe('')
     })
 
     it('should return release with nextVersion and notes', async () => {
@@ -444,33 +428,50 @@ describe('ReleaseProcessor', () => {
   })
 
   describe('version_bump', () => {
-    it('should call release calculator 2 times if first attempt return false', async () => {
-      releaseCalculator.run.mockResolvedValue(false)
+    it.each([
+      ['default-minor', 'minor'],
+      ['default-patch', 'patch']
+    ])('should pass %s to the calculator as the default release type %s', async (versionBump, type) => {
+      releaseCalculator.run.mockResolvedValue({ version: '1.0.0', gitTag: 'v1.0.0', notes: '', branch: { name: 'main' } })
 
-      try {
-        await process({ ...OPTIONS, versionBump: 'default-minor' })
-      } catch {}
+      await process({ ...OPTIONS, versionBump: versionBump as ReleaseOptions['versionBump'] })
 
-      expect(gitClient.commit).toHaveBeenCalled()
-      expect(releaseCalculator.run).toHaveBeenCalledTimes(2)
-      expect(gitClient.revert).toHaveBeenCalled()
+      expect(releaseCalculator.run).toHaveBeenCalledTimes(1)
+      expect(releaseCalculator.run.mock.calls[0]![2]).toBe(type)
     })
 
-    it('should throw an error if unable to generate minor version', async () => {
-      releaseCalculator.run.mockResolvedValue(false)
-
-      await expect(process({ ...OPTIONS, versionBump: 'default-minor' })).rejects.toThrow('Unable to generate new version even with "version-bump", could be present that doesn\'t respect feat: prefix')
-    })
-
-    it('should return empty release notes', async () => {
-      releaseCalculator.run.mockResolvedValueOnce(false)
-      releaseCalculator.run.mockResolvedValueOnce({
-        version: '1.0.0', gitTag: 'v1.0.0', notes: 'Release notes2',
-        branch: { name: 'main' }
-      })
+    it('should return no release notes for a release by version-bump', async () => {
+      releaseCalculator.run.mockResolvedValue({ version: '1.0.0', gitTag: 'v1.0.0', notes: '', branch: { name: 'main' } })
 
       const result = await process({ ...OPTIONS, versionBump: 'default-patch' })
 
+      expect(result.version).toBe('1.0.0')
+      expect(result.notesTmpFile).toBe('')
+      expect(result.notes).toBe('')
+    })
+  })
+
+  describe('config output', () => {
+    it('should return the effective configuration as JSON with the keys of .release.yml', async () => {
+      const result = await process({ ...OPTIONS, version: '1.2.4', config: 'release-gh: false\nrules: [{ scope: ui, release: patch }]' })
+
+      const config = JSON.parse(result.config)
+      expect(config).toMatchObject({ 'floating-tags': true, 'changelog': false, 'release-gh': false })
+      expect(config['rules']).toEqual([{ scope: 'ui', release: 'patch' }])
+      expect(config['types']['feat']).toEqual({ release: 'minor', section: 'Features' })
+      expect(config).not.toHaveProperty('repositoryUrl')
+    })
+  })
+
+  describe('dev-release', () => {
+    it('should return only the configuration, on any branch', async () => {
+      gitClient.getCurrentBranch.mockResolvedValue('feature/x')
+
+      const result = await process({ ...OPTIONS, devRelease: true, config: 'release-gh: false' })
+
+      expect(releaseCalculator.run).not.toHaveBeenCalled()
+      expect(JSON.parse(result.config)['release-gh']).toBe(false)
+      expect(result).toMatchObject({ version: '', gitTags: [], tags: [], channel: '', notesTmpFile: '', changelogFile: '' })
       expect(result.notes).toBe('')
     })
   })
@@ -511,8 +512,14 @@ describe('ReleaseProcessor', () => {
       expect(result.gitTags).toEqual(['v1.2.4'])
     })
 
+    it('should fail if the branch is not in branches', async () => {
+      gitClient.getCurrentBranch.mockResolvedValue('feature')
+
+      await expect(process({ ...OPTIONS, version: '1.2.4' })).rejects.toThrow('Branch "feature" not found in branches')
+    })
+
     describe('no floating tags', () => {
-      it('channel-empty', async () => {
+      it('channel-default', async () => {
         const result = await process({ ...OPTIONS, version: '1.2.4', floatingTags: false })
 
         expect(result.gitTags).toEqual(['v1.2.4'])
@@ -521,23 +528,19 @@ describe('ReleaseProcessor', () => {
       })
 
       it('channel-false', async () => {
-        const result = await process({ ...OPTIONS, version: '1.3.0', floatingTags: false, releaseChannel: false })
+        const config = 'branches: [{ name: main, channel: false }]'
+
+        const result = await process({ ...OPTIONS, version: '1.3.0', floatingTags: false, config })
 
         expect(result.gitTags).toEqual(['v1.3.0'])
         expect(result.tags).toEqual(['1.3.0'])
-        expect(result.channel).toBe('main')
-      })
-
-      it('channel-branch', async () => {
-        const result = await process({ ...OPTIONS, version: '2.0.0', floatingTags: false, releaseChannel: 'main' })
-
-        expect(result.gitTags).toEqual(['v2.0.0'])
-        expect(result.tags).toEqual(['2.0.0'])
-        expect(result.channel).toBe('main')
+        expect(result.channel).toBe('latest') // same as the generated release: no channel tag, the default channel
       })
 
       it('channel-release', async () => {
-        const result = await process({ ...OPTIONS, version: '2.1', floatingTags: false, releaseChannel: 'release' })
+        const config = 'branches: [{ name: main, channel: release }]'
+
+        const result = await process({ ...OPTIONS, version: '2.1', floatingTags: false, config })
 
         expect(result.gitTags).toEqual(['v2.1'])
         expect(result.tags).toEqual(['2.1'])
@@ -546,7 +549,7 @@ describe('ReleaseProcessor', () => {
     })
 
     describe('floating tags', () => {
-      it('channel-empty', async () => {
+      it('channel-default', async () => {
         const result = await process({ ...OPTIONS, version: '1.2.4', floatingTags: true })
 
         expect(result.gitTags).toEqual(['v1.2.4', 'v1.2', 'v1', 'latest'])
@@ -555,34 +558,62 @@ describe('ReleaseProcessor', () => {
       })
 
       it('channel-false', async () => {
-        const result = await process({ ...OPTIONS, version: '1.3.0', floatingTags: true, releaseChannel: false })
+        const config = 'branches: [{ name: main, channel: false }]'
+
+        const result = await process({ ...OPTIONS, version: '1.3.0', floatingTags: true, config })
 
         expect(result.gitTags).toEqual(['v1.3.0', 'v1.3', 'v1'])
         expect(result.tags).toEqual(['1.3.0', '1.3', '1'])
-        expect(result.channel).toBe('main')
+        expect(result.channel).toBe('latest')
       })
 
       it('channel-branch', async () => {
-        const result = await process({ ...OPTIONS, version: '2.0.0', floatingTags: true, releaseChannel: 'main' })
+        const config = 'branches: [{ name: main, channel: main }]'
+
+        const result = await process({ ...OPTIONS, version: '2.0.0', floatingTags: true, config })
 
         expect(result.gitTags).toEqual(['v2.0.0', 'v2.0', 'v2'])
         expect(result.tags).toEqual(['2.0.0', '2.0', '2', 'main'])
         expect(result.channel).toBe('main')
       })
 
-      it('channel-release', async () => {
-        const result = await process({ ...OPTIONS, version: '2.1', floatingTags: true, releaseChannel: 'release' })
+      it('channel-placeholder', async () => {
+        const config = 'branches: [{ name: main, channel: "${name}-channel" }]'
 
-        expect(result.gitTags).toEqual(['v2.1', 'v2', 'release'])
-        expect(result.tags).toEqual(['2.1', '2', 'release'])
-        expect(result.channel).toBe('release')
+        const result = await process({ ...OPTIONS, version: '2.1', floatingTags: true, config })
+
+        expect(result.gitTags).toEqual(['v2.1', 'v2', 'main-channel'])
+        expect(result.tags).toEqual(['2.1', '2', 'main-channel'])
+        expect(result.channel).toBe('main-channel')
       })
 
       it('should give a prerelease version only the channel tag', async () => {
-        const result = await process({ ...OPTIONS, version: '1.2.3-beta.1', floatingTags: true, releaseChannel: 'beta' })
+        const result = await process({ ...OPTIONS, version: '1.2.3-beta.1', floatingTags: true })
 
-        expect(result.gitTags).toEqual(['v1.2.3-beta.1', 'beta'])
-        expect(result.tags).toEqual(['1.2.3-beta.1', 'beta'])
+        expect(result.gitTags).toEqual(['v1.2.3-beta.1', 'latest'])
+        expect(result.tags).toEqual(['1.2.3-beta.1', 'latest'])
+        expect(result.prerelease).toBe(false)
+      })
+
+      it('should take the prerelease branch as the channel, w/o a channel tag', async () => {
+        gitClient.getCurrentBranch.mockResolvedValue('next')
+
+        const result = await process({ ...OPTIONS, version: '2.0.0-beta.1', floatingTags: true })
+
+        expect(result.channel).toBe('next')
+        expect(result.prerelease).toBe(true)
+        expect(result.gitTags).toEqual(['v2.0.0-beta.1'])
+        expect(result.tags).toEqual(['2.0.0-beta.1'])
+      })
+
+      it('should give a minor maintenance branch no major floating version', async () => {
+        gitClient.getCurrentBranch.mockResolvedValue('1.2.x')
+
+        const result = await process({ ...OPTIONS, version: '1.2.5', floatingTags: true })
+
+        expect(result.channel).toBe('1.2.x')
+        expect(result.gitTags).toEqual(['v1.2.5', 'v1.2'])
+        expect(result.tags).toEqual(['1.2.5', '1.2'])
       })
     })
   })

@@ -11,19 +11,10 @@ console.log('Node version: ' + process.version)
 function getInput(name: string): string {
   return core.getInput(name, { required: false })
 }
-// an empty input is not set: the value comes from .release.yml, the config input or the built-in default
-const changelogFileInput = getInput('changelog_file')
-const changelogFile: string | false | undefined = changelogFileInput === 'false' ? false : changelogFileInput || undefined
-const changelogTitle: string | undefined = getInput('changelog_title') || undefined
 const config: string = getInput('config')
+const devRelease: boolean = getInput('dev_release') === 'true'
 const dryRun: boolean = getInput('dry_run') === 'true'
-const floatingTagsInput = getInput('floating_tags')
-const floatingTags: boolean | undefined = floatingTagsInput === '' ? undefined : floatingTagsInput !== 'false'
 const notesTmpFile: string = getInput('notes_tmp_file')
-const releaseBranches: string = getInput('release_branches')
-const releaseChannel: string | false = getInput('release_channel') === 'false' ? false : getInput('release_channel')
-const releasePlugins: string = getInput('release_plugins')
-const tagFormat: string = getInput('tag_format')
 const version: string = getInput('version')
 const versionBump = getInput('version_bump') as VersionBump
 if (!VALID_VERSION_BUMPS.includes(versionBump)) {
@@ -36,17 +27,11 @@ if (!VALID_VERSION_BUMPS.includes(versionBump)) {
 const cwd = process.env.GITHUB_WORKSPACE!
 
 const options: ReleaseOptions = {
-  changelogFile,
-  changelogTitle,
   config,
   cwd,
+  devRelease,
   dryRun,
-  floatingTags,
   notesTmpFile,
-  releaseBranches,
-  releaseChannel,
-  releasePlugins,
-  tagFormat,
   version,
   versionBump
 }
@@ -61,8 +46,7 @@ try {
   result = await releaseProcessor.process(options)
 } catch (e) {
   if (e instanceof ReleaseError) {
-    const message = (e as Error).message
-    core.setFailed(message)
+    core.setFailed(e.message)
   } else {
     console.error('An unexpected error occurred during the release process: ', e)
     core.setFailed('An unexpected error occurred during the release process. Please check the logs for more details')
@@ -70,7 +54,9 @@ try {
   process.exit(1)
 }
 
+core.setOutput('changelog_file', result.changelogFile)
 core.setOutput('channel', result.channel) // the empty string is not printed, so no need to || ''
+core.setOutput('config', result.config)
 core.setOutput('git_tags', result.gitTags.join(' '))
 core.setOutput('notes_tmp_file', result.notesTmpFile)
 core.setOutput('prerelease', result.prerelease)

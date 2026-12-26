@@ -2,37 +2,19 @@ name: Generate release
 description: 'Generate next release version and notes'
 author: Alexey Chekulaev
 inputs:
-  changelog_file:
-    description: 'Changelog file path, `false` disables the changelog. Empty: `changelog.file` of `config` / `.release.yml`, default CHANGELOG.md'
-    required: false
-  changelog_title:
-    description: 'Title of the changelog file (first line). Empty: `changelog.title` of `config` / `.release.yml`, default `# Changelog`'
-    required: false
   config:
     description: 'Release configuration as YAML, same schema as `.release.yml` (which wins over it), see agilecustoms/release docs/configuration.md'
     required: false
+  dev_release:
+    description: 'If true, only load the configuration (output config): no version, no notes, no changelog. Any branch'
+    required: false
   dry_run:
     description: 'If true, compute and print the next version and release notes, write nothing: no changelog, no notes file. Outputs are set'
-    required: false
-  floating_tags:
-    description: 'When next version to be released is 1.2.4, then also release 1, 1.2 and latest. Empty: `floating-tags` of `config` / `.release.yml`, default true'
     required: false
   notes_tmp_file:
     description: 'Temporary file to store release notes'
     required: false
     default: /tmp/release-gen-notes
-  release_branches:
-    description: 'Deprecated, use `branches` of `config` / `.release.yml`: release branches in the semantic-release format (JSON)'
-    required: false
-  release_channel:
-    description: 'Basically a tag that moves on each release, primarily used with with input `version`'
-    required: false
-  release_plugins:
-    description: 'Deprecated, use `types` and `rules` of `config` / `.release.yml`: semantic-release plugins (JSON), commit-analyzer and release-notes-generator options are converted'
-    required: false
-  tag_format:
-    description: 'Git tag format, applied only to output git_tags. Empty: `tag-format` of `config` / `.release.yml`, default v${version}'
-    required: false
   version:
     description: 'Explicit version to use instead of auto-generation'
     required: false
@@ -45,8 +27,12 @@ runs:
   main: 'dist/index.js'
 
 outputs:
+  changelog_file:
+    description: 'The changelog file as configured (CHANGELOG.md by default), empty if the changelog is disabled: the caller adds it to the release commit'
   channel: # 1) used in 'git notes' to power prerelease flow; 2) used in 'npm publish --tag'
     description: 'Release channel such as latest (for main branch), next (for prerelease) or support (for maintenance)'
+  config:
+    description: 'The effective configuration (all layers merged) as JSON with the keys of .release.yml, ex: fromJSON(steps.release_gen.outputs.config)[''release-gh'']'
   git_tags:
     description: 'Space-separated git tags to create: version and floating versions with tag format applied (v1.2.3 v1.2 v1) + channel'
   notes_tmp_file:

@@ -19,46 +19,34 @@ Inputs are in snake_case (unlike most GitHub Actions in kebab-case), it is done 
 ```yaml
 - name: Release generation
   id: release_gen
-  if: inputs.dev-release != 'true'
-  uses: agilecustoms/release-gen@v6
+  uses: agilecustoms/release-gen@v7
   with:
-    changelog_file: ${{ inputs.changelog-file }}
-    changelog_title: ${{ inputs.changelog-title }}
     config: ${{ inputs.config }}
+    dev_release: ${{ inputs.dev-release }}
     dry_run: ${{ inputs.dry-run }}
-    floating_tags: ${{ inputs.floating-tags }}
-    release_channel: ${{ inputs.release-channel }}
-    tag_format: ${{ inputs.tag-format }}
     version: ${{ inputs.version }}
     version_bump: ${{ inputs.version-bump }}
 ```
 
-The release configuration (branches, commit types, tag format, changelog) is `.release.yml` of the released repository
+The release configuration (branches, commit types, tag format, changelog, release steps) is `.release.yml`
+of the released repository
 and the `config` input, see [configuration](https://github.com/agilecustoms/release/blob/main/docs/configuration.md)
 of the *release* action: the schema, the built-in defaults and the precedence of the layers.
 [release.schema.json](release.schema.json) is the JSON Schema of `.release.yml`, for editors
 
 | Input              | Required | Default                  | Description                                                     |
 |--------------------|----------|--------------------------|-----------------------------------------------------------------|
-| `changelog_file`   | no       | (config)                 | Changelog path, `false` disables the changelog                  |
-| `changelog_title`  | no       | (config)                 | Title of the changelog file (its first line)                    |
 | `config`           | no       |                          | Release configuration as YAML, same schema as `.release.yml`    |
+| `dev_release`      | no       | `false`                  | Only load the configuration (output `config`), any branch       |
 | `dry_run`          | no       | `false`                  | Compute and print the release, write nothing                    |
-| `floating_tags`    | no       | (config)                 | Release 1.2.4 also releases 1, 1.2 and latest                   |
 | `notes_tmp_file`   | no       | `/tmp/release-gen-notes` | Temporary file for release notes                                |
-| `release_branches` | no       |                          | Deprecated: release branches, semantic-release format (JSON)    |
-| `release_channel`  | no       |                          | Tag that moves on each release, used with `version`             |
-| `release_plugins`  | no       |                          | Deprecated: semantic-release plugins (JSON), see below          |
-| `tag_format`       | no       | (config)                 | Git tag format, applied only to output `git_tags`               |
 | `version`          | no       |                          | Explicit version instead of the one from commits                |
 | `version_bump`     | no       |                          | Bump version w/o conventional commits                           |
-
-(config): an empty input is not set, the value comes from `.release.yml`, then `config`, then the built-in default.
-A set input wins over them all
 
 | Output           | Description                                                                                      |
 |------------------|--------------------------------------------------------------------------------------------------|
 | `channel`        | Release channel: `latest` (main branch), `next` (prerelease), `support` (maintenance)            |
+| `config`         | The effective configuration as JSON, keys of `.release.yml`: `fromJSON(...)['release-gh']`      |
 | `git_tags`       | Space-separated git tags: version, floating versions with tag format (`v1.2.3 v1.2 v1`), channel |
 | `notes_tmp_file` | Same as the input, for convenience                                                               |
 | `prerelease`     | Whether the release is a prerelease                                                              |
@@ -71,8 +59,8 @@ The action computes the next version, and the release notes the way
 [semantic-release](https://github.com/semantic-release/semantic-release) did in dry run,
 with its own code (`src/release/`), no semantic-release at runtime:
 
-1. `ConfigLoader` (`src/config/`) merges the configuration layers, lowest first: built-in defaults, the old format
-   (see below), the `config` input, `.release.yml`, the inputs with the same meaning as a key.
+1. `ConfigLoader` (`src/config/`) merges the configuration layers, lowest first: built-in defaults,
+   the `config` input, `.release.yml`, the inputs with the same meaning as a key.
    The effective configuration is printed as `.release.yml`
 2. `Branches` resolves release branches: branch names are globs matched against the branches of the remote
    (`git ls-remote`), each gets a version range (maintenance `1.x.x`, release `main`/`next`, prerelease)
@@ -83,16 +71,13 @@ with its own code (`src/release/`), no semantic-release at runtime:
    `ReleaseAnalyzer` maps them to patch / minor / major (`types`, `rules`, `breaking`)
 6. `NotesGenerator` renders the release notes as the `conventionalcommits` preset did (sections of `types`)
 
-The old format is still read, with a warning that prints it as `.release.yml`: `.releaserc.json`
-(`branches`, `tagFormat`, `plugins`, `repositoryUrl`) and the inputs `release_branches`, `release_plugins`
-(`ReleaseConfig`). Of the plugins only `@semantic-release/commit-analyzer` (`releaseRules` by type, or by type
-and exact scope) and `@semantic-release/release-notes-generator` (`presetConfig.types`) are converted,
-`@semantic-release/npm` and `@semantic-release/github` are ignored, any other plugin prints a warning.
-The next major version drops the old format
+The semantic-release format is not read since v7: a repository with `.releaserc.json` fails with a hint.
+Release-gen 6 reads it and prints the equivalent `.release.yml` in a deprecation warning, so a migration
+is a run of v6 and a copy of its output
 
 ## Development
 
-`make lint test-app test-it build`, all targets are in [Makefile](Makefile).
+`make lint-app test-app test-it build`, all targets are in [Makefile](Makefile).
 `dist/` is built by CI in the release commit: roll back local changes in `dist/` before committing
 
 ## License

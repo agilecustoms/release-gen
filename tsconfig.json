@@ -3,7 +3,7 @@
     "src"
   ],
   // Runtime is Node 24 (max available in GitHub actions as of Sep 2025)
-  // tsc only type checks (make lint), esbuild.mjs bundles src/ into dist/index.js (make build)
+  // tsc only type checks (make lint-app), esbuild.mjs bundles src/ into dist/index.js (make build)
   "compilerOptions": {
     "noEmit": true,
     "target": "ES2024",             // highest fully supported by Node 24

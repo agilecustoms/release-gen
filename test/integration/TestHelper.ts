@@ -4,28 +4,42 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { expect, inject, type TestContext } from 'vitest'
 import type { BranchSpec, NextRelease, ReleaseDetails } from '../../src/model.js'
-import { SEMANTIC_RELEASE_TYPES } from '../../src/release/ReleaseConfig.js'
 import { exec } from '../../src/utils.js'
 
 export const TIMEOUT = 120_000 // 2 min
 
-/** The defaults of semantic-release as release_plugins: tests pinned to its exact output pass them */
-export const SEMANTIC_RELEASE_PLUGINS = [
-  ['@semantic-release/release-notes-generator', { presetConfig: { types: SEMANTIC_RELEASE_TYPES } }]
-]
+/** The defaults of semantic-release as `types`: tests pinned to its exact output pass them as the config input */
+export const SEMANTIC_RELEASE_CONFIG = `
+types:
+  feat: { release: minor, section: Features }
+  feature: { release: false, section: Features }
+  fix: { release: patch, section: Bug Fixes }
+  perf: { release: patch, section: Performance Improvements }
+  revert: { release: patch, section: Reverts }
+  docs: { release: false, section: false }
+  style: { release: false, section: false }
+  chore: { release: false, section: false }
+  refactor: { release: false, section: false }
+  test: { release: false, section: false }
+  build: { release: false, section: false }
+  ci: { release: false, section: false }
+  misc: false
+`
 let counter = 0
 
+// branches, changelog, floatingTags, tagFormat are keys of the config input, ahead of `config`
 export type TestOptions = {
-  // undefined: disabled, the built-in default would write CHANGELOG.md in every test; null: left to the config layers
+  // not set: the checked-out branch; undefined: left to .release.yml / defaults
+  branches?: ReadonlyArray<BranchSpec> | BranchSpec | undefined
+  // undefined: disabled, the default would write CHANGELOG.md in every test; null: left to .release.yml / defaults
   changelogFile?: string | false | null
   changelogTitle?: string
-  config?: string
+  config?: string // YAML in block style (branches, if any, go in front of it)
+  devRelease?: boolean
   dryRun?: boolean
   floatingTags?: boolean
-  // if 'releaseBranches' key is set but null or undefine, then use semantic-release default
-  releaseBranches?: ReadonlyArray<BranchSpec> | BranchSpec | undefined
-  releaseChannel?: string
-  releasePlugins?: object
+  // a runner w/o git identity (GitHub-hosted): any git commit of release-gen fails with "empty ident name"
+  noGitIdentity?: boolean
   tagFormat?: string
   version?: string
   versionBump?: string
@@ -132,41 +146,44 @@ export class TestHelper {
       // This trick with 'GITHUB_REF' only works for non-PR builds, see node_modules/env-ci/services/github.js
       GITHUB_REF: branch,
     }
-    if (opts.changelogFile !== null) {
-      env['INPUT_CHANGELOG_FILE'] = opts.changelogFile || 'false'
+    if (!('branches' in opts)) {
+      opts.branches = [branch]
     }
-    if (opts.changelogTitle) {
-      env['INPUT_CHANGELOG_TITLE'] = opts.changelogTitle
+    // keys as JSON lines (valid YAML) over the config text, which is in block style
+    const keys: string[] = []
+    if (opts.branches !== undefined) {
+      keys.push(`branches: ${JSON.stringify([opts.branches].flat())}`)
     }
-    if (opts.config) {
-      env['INPUT_CONFIG'] = opts.config
+    if (opts.changelogFile === undefined || opts.changelogFile === false) {
+      keys.push('changelog: false')
+    } else if (opts.changelogFile !== null) {
+      keys.push(`changelog: ${JSON.stringify({ file: opts.changelogFile, title: opts.changelogTitle })}`)
+    }
+    if (opts.floatingTags !== undefined) {
+      keys.push(`floating-tags: ${opts.floatingTags}`)
+    }
+    if (opts.tagFormat) {
+      keys.push(`tag-format: ${JSON.stringify(opts.tagFormat)}`)
+    }
+    const config = keys.map(key => `${key}\n`).join('') + (opts.config ?? '')
+    if (config) {
+      env['INPUT_CONFIG'] = config
+    }
+    if (opts.devRelease) {
+      env['INPUT_DEV_RELEASE'] = 'true'
     }
     if (opts.dryRun) {
       env['INPUT_DRY_RUN'] = 'true'
-    }
-    if (opts.floatingTags !== undefined) {
-      env['INPUT_FLOATING_TAGS'] = String(opts.floatingTags)
-    }
-    if (!('releaseBranches' in opts)) {
-      opts.releaseBranches = [branch]
-    }
-    if (opts.releaseBranches) {
-      env['INPUT_RELEASE_BRANCHES'] = JSON.stringify(opts.releaseBranches)
-    }
-    if (opts.releaseChannel) {
-      env['INPUT_RELEASE_CHANNEL'] = opts.releaseChannel
-    }
-    if (opts.releasePlugins) {
-      env['INPUT_RELEASE_PLUGINS'] = JSON.stringify(opts.releasePlugins)
-    }
-    if (opts.tagFormat) {
-      env['INPUT_TAG_FORMAT'] = opts.tagFormat
     }
     if (opts.version) {
       env['INPUT_VERSION'] = opts.version
     }
     if (opts.versionBump) {
       env['INPUT_VERSION_BUMP'] = opts.versionBump
+    }
+    if (opts.noGitIdentity) {
+      env['GIT_AUTHOR_NAME'] = ''
+      env['GIT_COMMITTER_NAME'] = ''
     }
     const notesTmpFile = `/tmp/release-gen-notes-${Math.random().toString(36).slice(2)}`
     env['INPUT_NOTES_TMP_FILE'] = notesTmpFile
@@ -218,7 +235,9 @@ export class TestHelper {
 
     // outputMap now contains all set-output key-value pairs
     return {
+      changelogFile: outputMap['changelog_file'] ?? '',
       channel: outputMap['channel']!,
+      config: outputMap['config']!,
       gitTags: outputMap['git_tags']!.split(' '),
       notes,
       notesTmpFile: outputMap['notes_tmp_file'],

@@ -7,7 +7,7 @@ deps-update:
 
 # eslint, then type check (tsc)
 # fix: npm run lint -- --fix
-lint:
+lint-app:
 	@npm run lint && npm run typecheck
 
 test-app:

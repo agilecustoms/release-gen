@@ -14,11 +14,11 @@ describe('floating-tags-false', () => {
 
   it('maintenance-patch', async () => {
     const branch = '1.x.x' // latest tag v1.3.0
-    const releaseBranches = ['main',
+    const branches = ['main',
       branch
     ]
 
-    const release: Release = await runFix(branch, { releaseBranches, floatingTags: false })
+    const release: Release = await runFix(branch, { branches, floatingTags: false })
 
     expect(release.version).toBe('1.3.1')
     expect(release.channel).toBe(branch)
@@ -28,13 +28,13 @@ describe('floating-tags-false', () => {
 
   it('prerelease-channel-custom', async () => {
     const branch = 'test-next' // latest tag v3.1.2
-    const releaseBranches: BranchSpec[] = ['main', {
+    const branches: BranchSpec[] = ['main', {
       name: branch,
       prerelease: 'alpha',
       channel: 'beta'
     }]
 
-    const release: Release = await runBreaking(branch, { releaseBranches, floatingTags: false })
+    const release: Release = await runBreaking(branch, { branches, floatingTags: false })
 
     expect(release.version).toBe('4.0.0-alpha.1')
     expect(release.channel).toBe('beta')

@@ -6,7 +6,8 @@ import { type Changelog, type CommitTypeLayer, type CommitTypeSpec, type Config,
 
 export const CONFIG_FILE = '.release.yml'
 
-const KEYS = ['branches', 'types', 'rules', 'breaking', 'tag-format', 'floating-tags', 'changelog']
+const KEYS = ['branches', 'types', 'rules', 'breaking', 'tag-format', 'floating-tags', 'changelog', 'dev-branch-prefix',
+  'release-gh', 'update-version-in-manifest']
 const BRANCH_KEYS = ['name', 'channel', 'prerelease', 'range']
 const TYPE_KEYS = ['release', 'section']
 const RULE_KEYS = ['type', 'scope', 'release']
@@ -63,6 +64,15 @@ export function parseConfig(text: string, source: string): ConfigLayer {
       case 'changelog':
         layer.changelog = parseChangelog(value, where)
         break
+      case 'dev-branch-prefix':
+        layer.devBranchPrefix = asString(value, where, true)
+        break
+      case 'release-gh':
+        layer.releaseGh = asBoolean(value, where)
+        break
+      case 'update-version-in-manifest':
+        layer.updateVersionInManifest = asBoolean(value, where)
+        break
       default:
         throw new ReleaseError(`${source}: unknown key "${key}", the keys are: ${KEYS.join(', ')}`)
     }
@@ -108,22 +118,17 @@ export function mergeConfig(base: Config, layer: ConfigLayer, source: string): C
     breaking: layer.breaking ?? base.breaking,
     tagFormat: layer.tagFormat ?? base.tagFormat,
     floatingTags: layer.floatingTags ?? base.floatingTags,
-    changelog
+    changelog,
+    devBranchPrefix: layer.devBranchPrefix ?? base.devBranchPrefix,
+    releaseGh: layer.releaseGh ?? base.releaseGh,
+    updateVersionInManifest: layer.updateVersionInManifest ?? base.updateVersionInManifest
   }
 }
 
 /** A configuration (or a layer of it) as `.release.yml` text: the keys it sets, in the order of the schema */
 export function toYaml(config: ConfigLayer): string {
-  const keys: [string, unknown][] = [
-    ['branches', config.branches],
-    ['types', config.types],
-    ['rules', config.rules?.length ? config.rules : undefined],
-    ['breaking', config.breaking],
-    ['tag-format', config.tagFormat],
-    ['floating-tags', config.floatingTags],
-    ['changelog', config.changelog]
-  ]
-  const doc = new Document(Object.fromEntries(keys.filter(([, value]) => value !== undefined)))
+  const keys = toKeys(config).filter(([key, value]) => key !== 'rules' || (value as Rule[]).length > 0)
+  const doc = new Document(Object.fromEntries(keys))
   // a type on one line, as in the documentation: feat: { release: minor, section: Features }
   const types = doc.get('types') as YAMLMap | undefined
   for (const pair of types?.items ?? []) {
@@ -132,6 +137,28 @@ export function toYaml(config: ConfigLayer): string {
     }
   }
   return doc.toString({ lineWidth: 0 })
+}
+
+/** The effective configuration as JSON with the keys of `.release.yml`: the output for agilecustoms/release */
+export function toJson(config: Config): string {
+  return JSON.stringify(Object.fromEntries(toKeys(config)))
+}
+
+/** The keys a configuration (or a layer of it) sets, with the names of `.release.yml`, in the order of the schema */
+function toKeys(config: ConfigLayer): [string, unknown][] {
+  const keys: [string, unknown][] = [
+    ['branches', config.branches],
+    ['types', config.types],
+    ['rules', config.rules],
+    ['breaking', config.breaking],
+    ['tag-format', config.tagFormat],
+    ['floating-tags', config.floatingTags],
+    ['changelog', config.changelog],
+    ['dev-branch-prefix', config.devBranchPrefix],
+    ['release-gh', config.releaseGh],
+    ['update-version-in-manifest', config.updateVersionInManifest]
+  ]
+  return keys.filter(([, value]) => value !== undefined)
 }
 
 function parseBranch(value: unknown, where: string): BranchSpec {

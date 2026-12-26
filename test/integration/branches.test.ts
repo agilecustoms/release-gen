@@ -13,22 +13,19 @@ describe('branches', () => {
   const runFeat = helper.runFeat.bind(helper)
   const runFix = helper.runFix.bind(helper)
 
-  /**
-   * here I test what happens if "branches" in .releaserc.json is not array, but a string "main"
-   * So that I safely use options.branches in the code
-   */
+  // branches come from .release.yml (assets/single-branch), nothing in the config input
   it('single-branch', async () => {
     const branch = 'main' // latest tag v4.x.x
 
-    const release: Release = await runBreaking(branch, { releaseBranches: undefined })
+    const release: Release = await runBreaking(branch, { branches: undefined })
 
     expect(release.version).toBe('5.0.0')
     expect(release.gitTags).toEqual(['v5.0.0', 'v5.0', 'v5', 'latest'])
   })
 
-  // no release_branches input and no .releaserc.json: the built-in default branches
+  // no branches in the config input and no .release.yml: the built-in default branches
   it('default-branches-main', async () => {
-    const release: Release = await runBreaking('main', { releaseBranches: undefined })
+    const release: Release = await runBreaking('main', { branches: undefined })
 
     expect(release.version).toBe('5.0.0')
     expect(release.channel).toBe('latest')
@@ -37,7 +34,7 @@ describe('branches', () => {
 
   // maintenance branch matched by the default glob pattern, range inferred from the name
   it('default-branches-maintenance', async () => {
-    const release: Release = await runFix('1.x.x', { releaseBranches: undefined })
+    const release: Release = await runFix('1.x.x', { branches: undefined })
 
     expect(release.version).toBe('1.3.1')
     expect(release.channel).toBe('1.x.x')
@@ -47,12 +44,12 @@ describe('branches', () => {
 
   it('channel-with-placeholder', async () => {
     const branch = 'int-test050'
-    const releaseBranches: ReadonlyArray<BranchSpec> = [{
+    const branches: ReadonlyArray<BranchSpec> = [{
       name: branch,
       channel: '${name}-channel',
     }]
 
-    const release: Release = await runFeat(branch, { releaseBranches })
+    const release: Release = await runFeat(branch, { branches })
 
     expect(release.channel).toBe('int-test050-channel')
   })
