@@ -268,16 +268,12 @@ describe('ChangelogGenerator', () => {
 
   // release-test G04
   it('should create the directory of a new changelog', async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'changelog-'))
-    try {
-      const file = path.join(dir, 'docs', 'release notes', 'CHANGELOG.md')
+    using dir = fs.mkdtempDisposableSync(path.join(os.tmpdir(), 'changelog-'))
+    const file = path.join(dir.path, 'docs', 'release notes', 'CHANGELOG.md')
 
-      await changelogGenerator.generate(file, minor('0.1.0'))
+    await changelogGenerator.generate(file, minor('0.1.0'))
 
-      expect(fs.readFileSync(file, 'utf8')).toBe(minor('0.1.0'))
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true })
-    }
+    expect(fs.readFileSync(file, 'utf8')).toBe(minor('0.1.0'))
   })
 
   afterAll(() => {

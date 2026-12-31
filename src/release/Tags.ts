@@ -25,7 +25,7 @@ export function isVersionTag(tag: string, tagFormat: string): boolean {
 /** Tags of a branch that are versions in the tag format, with their channels */
 export function parseTags(tags: string[], tagFormat: string, channelsByTag: Map<string, (string | null)[]>): Tag[] {
   const [prefix, suffix] = tagFormat.split(VERSION_PLACEHOLDER) as [string, string]
-  const pattern = new RegExp(`^${escapeRegExp(prefix)}(.+)${escapeRegExp(suffix)}$`)
+  const pattern = new RegExp(`^${RegExp.escape(prefix)}(.+)${RegExp.escape(suffix)}$`)
   const result: Tag[] = []
   for (const gitTag of tags) {
     const version = semver.clean(pattern.exec(gitTag)?.[1] ?? '')
@@ -62,8 +62,4 @@ function parseChannels(note: string | undefined): (string | null)[] | undefined 
   } catch {
     return undefined
   }
-}
-
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }

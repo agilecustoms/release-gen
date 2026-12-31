@@ -102,12 +102,7 @@ function linkSubject(subject: string, location: RepositoryLocation, linkedIssues
 
 /** Commits by section, sorted within a section by scope and subject, sections in the order of `types` */
 function groupBySection(commits: NotesCommit[], types: Record<string, CommitTypeSpec>): [string, NotesCommit[]][] {
-  const groups = new Map<string, NotesCommit[]>()
-  for (const commit of commits) {
-    const group = groups.get(commit.section) ?? []
-    group.push(commit)
-    groups.set(commit.section, group)
-  }
+  const groups = Map.groupBy(commits, commit => commit.section)
   const order = Object.values(types).map(type => type.section).filter(section => section !== undefined)
   groups.forEach(group => group.sort((a, b) => (a.scope + a.subject).localeCompare(b.scope + b.subject)))
   return [...groups.entries()].sort(([a], [b]) => order.indexOf(a) - order.indexOf(b))

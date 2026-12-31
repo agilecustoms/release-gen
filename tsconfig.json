@@ -7,13 +7,15 @@
   "compilerOptions": {
     "noEmit": true,
     "target": "ES2024",             // highest fully supported by Node 24
-    "lib": ["ES2024"],              // overrides default to tell compiler to NOT use browser libs
+    "lib": ["ES2024", "ES2025.RegExp"], // no browser libs. ES2025.RegExp: available in Node 24
     "types": ["node"],              // include Node types for built-in modules and globals
     "moduleResolution": "nodenext",
     "module": "nodenext",
 
     // DEFAULTS that are always "good to have" - expect to be the same for all projects
     "allowJs": false,             // no need to compile JS, all is TS
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
     "noUncheckedIndexedAccess": true,
     "removeComments": true,
     "skipLibCheck": true,         // skip type checking of declaration files (.d.ts) - allows quick hot reload

@@ -47,7 +47,7 @@ export class CommitParser {
 
   /** @param referenceActions words before an issue reference, ex: `closes #12`, differ per hosting service */
   constructor(referenceActions: string[]) {
-    const actions = referenceActions.map(escapeRegExp).join('|')
+    const actions = referenceActions.map(RegExp.escape).join('|')
     this.actions = new RegExp(`(${actions})(?:\\s+(.*?))(?=(?:${actions})|$)`, 'gi')
   }
 
@@ -173,8 +173,4 @@ function trimNewLines(text: string): string {
 
 function appendLine(text: string | null, line: string): string {
   return text ? `${text}\n${line}` : line
-}
-
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
