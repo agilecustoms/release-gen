@@ -1,5 +1,12 @@
 # Changelog
 
+## [7.0.2](https://github.com/agilecustoms/release-gen/compare/v7.0.1...v7.0.2) (2026-12-31)
+
+### Miscellaneous
+
+* use RegExp.escape and Map.groupBy instead of own code ([7c4b377](https://github.com/agilecustoms/release-gen/commit/7c4b377a7e7ca48fc6c2c40354fd291dad64bbbf))
+
+
 ## [7.0.1](https://github.com/agilecustoms/release-gen/compare/v7.0.0...v7.0.1) (2026-12-26)
 
 ### Miscellaneous
